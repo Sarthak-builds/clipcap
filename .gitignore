@@ -1,0 +1,58 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.pyright/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Data, media, model caches (repo is public: never commit real media)
+data/
+uploads/
+outputs/
+models/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.sqlite
+*.sqlite3
+*.db
+.cache/
+huggingface/
+
+# Reports (keep docs/eval-reports/)
+reports/
+coverage/
+
+# Tiny synthetic or licensed fixtures only
+!tests/fixtures/**
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
