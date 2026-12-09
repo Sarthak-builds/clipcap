@@ -1,5 +1,5 @@
 # 03 — Hinglish cleanup and verifier
-- status: not started
+- status: in progress (3.1-3.4 built; eval report needs reviewed clips)
 - branch: phase/03-cleanup-verifier
 - arch: architecture.md §7.3, ADR 0003
 
