@@ -81,7 +81,11 @@ function SegmentRow(p: RowProps) {
             style={{ minHeight: 28, width: "auto" }}
             value={seg.style_id}
             disabled={p.busy || p.presets.length < 2}
-            title={p.presets.length < 2 ? "This project has one preset only." : undefined}
+            title={
+              p.presets.length < 2
+                ? "This project has one preset. Projects made before presets existed keep one."
+                : undefined
+            }
             onChange={(e) => void session.setPreset(seg.id, e.target.value)}
           >
             {p.presets.map((id) => (

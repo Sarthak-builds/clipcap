@@ -1,4 +1,4 @@
-import type { Caption, ChatReply, Edit, Project, TimeRange } from "./types";
+import type { Caption, ChatResult, DiffProposal, Edit, Project, TimeRange } from "./types";
 
 export type Language = "hi" | "en" | "auto-hinglish";
 
@@ -18,7 +18,14 @@ export interface ApiClient {
   uploadVideo(file: File, options: UploadOptions): Promise<{ id: string; status: string }>;
   getProject(id: string): Promise<Project>;
   patchCaptions(id: string, body: PatchBody): Promise<Caption>;
-  chat(id: string, message: string, baseRevision: number): Promise<ChatReply>;
+  /** Ask the agent. It returns diff ids only; fetch each with `getDiff`. Nothing is saved. */
+  chat(id: string, message: string, range?: TimeRange): Promise<ChatResult>;
+  getDiff(id: string, diffId: string): Promise<DiffProposal>;
+  /** The only commit path for a proposal (ADR 0002): the server applies it. */
+  approveDiff(id: string, diffId: string): Promise<{ revision: number }>;
+  rejectDiff(id: string, diffId: string): Promise<void>;
+  /** Restore the caption before the last saved edit. The server checks `baseRevision`. */
+  undo(id: string, baseRevision: number): Promise<Caption>;
   videoUrl(id: string): string;
 }
 
@@ -86,11 +93,32 @@ export class HttpApiClient implements ApiClient {
     return this.request(`/projects/${encodeURIComponent(id)}/captions`, this.json("PATCH", body));
   }
 
-  chat(id: string, message: string, baseRevision: number): Promise<ChatReply> {
+  chat(id: string, message: string, range?: TimeRange): Promise<ChatResult> {
+    const body = range ? { message, range } : { message };
+    return this.request(`/projects/${encodeURIComponent(id)}/chat`, this.json("POST", body));
+  }
+
+  getDiff(id: string, diffId: string): Promise<DiffProposal> {
+    return this.request(`${this.diffPath(id, diffId)}`);
+  }
+
+  approveDiff(id: string, diffId: string): Promise<{ revision: number }> {
+    return this.request(`${this.diffPath(id, diffId)}/approve`, { method: "POST" });
+  }
+
+  async rejectDiff(id: string, diffId: string): Promise<void> {
+    await this.request(`${this.diffPath(id, diffId)}/reject`, { method: "POST" });
+  }
+
+  undo(id: string, baseRevision: number): Promise<Caption> {
     return this.request(
-      `/projects/${encodeURIComponent(id)}/chat`,
-      this.json("POST", { message, base_revision: baseRevision }),
+      `/projects/${encodeURIComponent(id)}/captions/undo`,
+      this.json("POST", { base_revision: baseRevision }),
     );
+  }
+
+  private diffPath(id: string, diffId: string): string {
+    return `/projects/${encodeURIComponent(id)}/diffs/${encodeURIComponent(diffId)}`;
   }
 
   videoUrl(id: string): string {

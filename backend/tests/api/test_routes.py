@@ -321,3 +321,138 @@ def test_rate_limit_skips_health_when_over_limit(env: Env) -> None:
     env.limiter = RateLimiter(limit=1, clock=lambda: 0.0)
     client = env.make_client()
     assert [client.get("/health").status_code for _ in range(3)] == [200, 200, 200]
+
+
+# --- video stream -----------------------------------------------------------------------
+
+
+def test_video_streams_upload_when_project_exists(env: Env) -> None:
+    pid = _pid(env)
+    r = env.client.get(f"/projects/{pid}/video")
+    assert r.status_code == 200
+    assert r.content == MP4
+    assert r.headers["content-type"] == "video/mp4"
+    assert r.headers["accept-ranges"] == "bytes"
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_video_returns_206_when_range_requested(env: Env) -> None:
+    pid = _pid(env)
+    r = env.client.get(f"/projects/{pid}/video", headers={"Range": "bytes=4-11"})
+    assert r.status_code == 206
+    assert r.content == MP4[4:12]
+    assert r.headers["content-range"] == f"bytes 4-11/{len(MP4)}"
+
+
+def test_video_returns_404_when_project_unknown(env: Env) -> None:
+    assert env.client.get("/projects/nope/video").status_code == 404
+
+
+def test_video_returns_404_when_upload_file_gone(env: Env) -> None:
+    pid = _pid(env)
+    env.media.delete(pid)
+    assert env.client.get(f"/projects/{pid}/video").status_code == 404
+
+
+def test_video_serves_mov_with_quicktime_type_when_mov_uploaded(env: Env) -> None:
+    mov = b"\x00\x00\x00\x14ftypqt  " + b"\x00" * 32
+    status, body = env.upload(data=mov, name="a.mov")
+    assert status == 202
+    r = env.client.get(f"/projects/{body['id']}/video")
+    assert r.headers["content-type"] == "video/quicktime"
+
+
+# --- presets and undo -------------------------------------------------------------------
+
+
+def test_new_caption_offers_both_presets_when_pipeline_done(env: Env) -> None:
+    pid = _pid(env)
+    styles = env.client.get(f"/projects/{pid}").json()["caption"]["styles"]
+    assert {"default", "alternate"} <= set(styles)
+    assert styles["alternate"]["position"] == "middle"
+
+
+def _patch(env: Env, pid: str, rev: int, **edit: str) -> dict[str, object]:
+    r = env.client.patch(
+        f"/projects/{pid}/captions", json={"base_revision": rev, "ops": [_edit(**edit)]}
+    )
+    assert r.status_code == 200
+    return dict(r.json())
+
+
+def _first_word(env: Env, pid: str) -> str:
+    cap = env.client.get(f"/projects/{pid}").json()["caption"]
+    return str(cap["segments"][0]["words"][0]["text"])
+
+
+def test_undo_restores_text_when_edit_was_saved(env: Env) -> None:
+    pid = _pid(env)
+    original = _first_word(env, pid)
+    _patch(env, pid, 0, text="Namaste")
+    r = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 1})
+    assert r.status_code == 200
+    assert r.json()["revision"] == 2
+    assert _first_word(env, pid) == original
+
+
+def test_undo_walks_back_two_edits_when_called_twice(env: Env) -> None:
+    pid = _pid(env)
+    original = _first_word(env, pid)
+    _patch(env, pid, 0, text="One")
+    _patch(env, pid, 1, text="Two")
+    first = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 2})
+    assert first.status_code == 200
+    assert _first_word(env, pid) == "One"
+    second = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 3})
+    assert second.status_code == 200
+    assert _first_word(env, pid) == original
+
+
+def test_undo_restores_segments_when_merge_was_saved(env: Env) -> None:
+    pid = _pid(env)
+    first = env.client.get(f"/projects/{pid}").json()["caption"]["segments"][0]
+    split = {
+        "kind": "split_segment",
+        "segment_id": first["id"],
+        "before_word_id": first["words"][1]["id"],
+    }
+    r = env.client.patch(f"/projects/{pid}/captions", json={"base_revision": 0, "ops": [split]})
+    assert r.status_code == 200
+    after_split = r.json()["segments"]
+    merge = {"kind": "merge_segments", "segment_id": first["id"]}
+    merged = env.client.patch(
+        f"/projects/{pid}/captions", json={"base_revision": 1, "ops": [merge]}
+    )
+    assert len(merged.json()["segments"]) == len(after_split) - 1
+    undone = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 2})
+    assert undone.json()["segments"] == after_split
+
+
+def test_undo_returns_409_when_revision_stale(env: Env) -> None:
+    pid = _pid(env)
+    _patch(env, pid, 0, text="Namaste")
+    r = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 0})
+    assert r.status_code == 409
+    assert _first_word(env, pid) == "Namaste"
+
+
+def test_undo_returns_409_when_nothing_to_undo(env: Env) -> None:
+    pid = _pid(env)
+    r = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 0})
+    assert r.status_code == 409
+
+
+def test_undo_returns_409_when_history_used_up(env: Env) -> None:
+    pid = _pid(env)
+    _patch(env, pid, 0, text="Namaste")
+    assert (
+        env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 1}).status_code
+        == 200
+    )
+    r = env.client.post(f"/projects/{pid}/captions/undo", json={"base_revision": 2})
+    assert r.status_code == 409
+
+
+def test_undo_returns_404_when_project_unknown(env: Env) -> None:
+    r = env.client.post("/projects/nope/captions/undo", json={"base_revision": 0})
+    assert r.status_code == 404

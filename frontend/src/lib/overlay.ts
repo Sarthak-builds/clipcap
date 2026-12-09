@@ -37,6 +37,8 @@ export function overlayStyle(
     background: null,
     position: "bottom",
     highlight: null,
+    outline_width: 4,
+    shadow: 0,
   };
   return {
     fontFamily: `${s.font}, ui-sans-serif, system-ui, sans-serif`,

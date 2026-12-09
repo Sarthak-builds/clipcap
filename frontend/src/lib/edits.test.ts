@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCaption } from "../testing/fixtures";
-import { editWordOp, inverseOps, isLowConfidence, mergeOp, retimeOp, splitOp } from "./edits";
+import { editWordOp, isLowConfidence, mergeOp, retimeOp, splitOp } from "./edits";
 
 describe("edits", () => {
   const caption = makeCaption();
@@ -56,32 +56,5 @@ describe("edits", () => {
     const [w0, w1] = caption.segments[0]?.words ?? [];
     expect(isLowConfidence(w0, 0.6)).toBe(false);
     expect(isLowConfidence(w1, 0.6)).toBe(true);
-  });
-
-  it("test_undo_builds_inverse_op_when_text_edited", () => {
-    const inv = inverseOps(caption, [{ kind: "edit_word_text", word_id: "w0_1", text: "doston" }]);
-    expect(inv).toEqual([{ kind: "edit_word_text", word_id: "w0_1", text: "dosto" }]);
-  });
-
-  it("test_undo_builds_inverse_op_when_retimed_or_restyled", () => {
-    const inv = inverseOps(caption, [
-      { kind: "retime_word", word_id: "w1_1", start: 4.1, end: 4.9 },
-      { kind: "set_style", segment_id: "s0", style_id: "alt" },
-    ]);
-    expect(inv).toEqual([
-      { kind: "set_style", segment_id: "s0", style_id: "default" },
-      { kind: "retime_word", word_id: "w1_1", start: 4, end: 5 },
-    ]);
-  });
-
-  it("test_undo_builds_merge_when_split", () => {
-    const inv = inverseOps(caption, [
-      { kind: "split_segment", segment_id: "s1", before_word_id: "w1_1" },
-    ]);
-    expect(inv).toEqual([{ kind: "merge_segments", segment_id: "s1" }]);
-  });
-
-  it("test_undo_unavailable_when_merge", () => {
-    expect(inverseOps(caption, [{ kind: "merge_segments", segment_id: "s0" }])).toBeNull();
   });
 });

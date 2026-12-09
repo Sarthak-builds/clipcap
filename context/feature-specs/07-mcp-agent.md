@@ -1,5 +1,5 @@
 # 07 — MCP server, approval flow, editing agent
-- status: in progress
+- status: implemented; HTTP surface extended in phase 06b (GET diff, undo)
 - branch: phase/07-mcp-agent
 - arch: architecture.md §3, §6, §7.8, §8, §9; ADR 0001, ADR 0002
 - mode: AI (AI writes tests + code)
@@ -47,6 +47,8 @@ Limits: `edit_caption` keeps the word count (ADR 0003 spirit). `shift_timing` mo
 - Given `POST /chat`, when the agent proposes a diff, then the response lists `diff_id`s with status `awaiting_approval` and the caption is unchanged.
 - Given `POST .../approve`, when valid, then the Approval is recorded and the diff is applied (revision +1); stale gives 409, out of range 422, unknown 404.
 - Given `POST .../reject`, when valid, then the caption is unchanged and a later approve gives 409.
+- Given `GET /projects/{id}/diffs/{diff_id}`, when the diff exists, then the stored proposal (ops, touched range, summary) and the user's decision come back, so the UI can show it before approval; unknown gives 404. (Added in 06b: `POST /chat` returns ids only.)
+- Given a saved edit (PATCH or approved diff), when `POST /projects/{id}/captions/undo` is called with the current revision, then the caption before that edit returns as a new revision; a stale revision or an empty history gives 409. (Added in 06b.)
 
 ## Tasks (one task = one session)
 Mode: AI for all tasks. (This branch does them in one pass by request.)
@@ -57,7 +59,7 @@ Tests: test_apply_diff_rejected_when_no_approval · test_rejected_diff_leaves_ca
 ### 7.3 LangGraph agent
 Tests: test_agent_stops_at_step_cap_when_loop_never_ends · test_agent_asks_when_same_call_repeats · test_agent_stops_when_cost_cap_hit · test_agent_retries_tool_once_when_it_errors · test_agent_never_writes_when_segment_text_is_injection · test_agent_applies_when_diff_already_approved · test_agent_records_trace_when_run_ends.
 ### 7.4 Chat endpoint + trace hooks
-Tests: test_chat_returns_diff_when_agent_proposes · test_approve_applies_diff_when_user_calls · test_reject_keeps_caption_when_user_calls · test_approve_returns_409_when_stale · test_chat_returns_501_when_agent_missing.
+Tests (06b adds test_get_diff_*, test_undo_*): test_chat_returns_diff_when_agent_proposes · test_approve_applies_diff_when_user_calls · test_reject_keeps_caption_when_user_calls · test_approve_returns_409_when_stale · test_chat_returns_501_when_agent_missing.
 
 ## Interfaces
 `ToolContext(project_id, store, diffs, approvals, allowed, new_id)`, `DiffStore`, `ApprovalGate`, `ToolClient.call(name, args)`, `Tracer.record(trace)`, `Llm.complete(system, user)`. The Llm replies with one JSON action: `{"tool","args"}`, `{"ask"}` or `{"final"}`.

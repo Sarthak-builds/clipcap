@@ -60,4 +60,62 @@ describe("HttpApiClient", () => {
     expect(seen[0]?.init?.method).toBe("PATCH");
     expect(JSON.parse(seen[0]?.init?.body as string)).toEqual({ base_revision: 4, ops: [] });
   });
+
+  it("test_client_posts_message_and_range_when_chatting", async () => {
+    const seen: Seen[] = [];
+    const out = { status: "awaiting_approval", reply: "ok", diff_ids: ["d1"] };
+    const client = new HttpApiClient("http://api", fakeFetch(200, out, seen));
+    const res = await client.chat("p1", "fix", { start: 0, end: 4 });
+    expect(res.diff_ids).toEqual(["d1"]);
+    expect(seen[0]?.url).toBe("http://api/projects/p1/chat");
+    expect(seen[0]?.init?.method).toBe("POST");
+    expect(JSON.parse(seen[0]?.init?.body as string)).toEqual({
+      message: "fix",
+      range: { start: 0, end: 4 },
+    });
+  });
+
+  it("test_client_omits_range_when_chat_has_none", async () => {
+    const seen: Seen[] = [];
+    const client = new HttpApiClient("http://api", fakeFetch(200, {}, seen));
+    await client.chat("p1", "fix");
+    expect(JSON.parse(seen[0]?.init?.body as string)).toEqual({ message: "fix" });
+  });
+
+  it("test_client_gets_diff_proposal_by_id", async () => {
+    const seen: Seen[] = [];
+    const client = new HttpApiClient("http://api", fakeFetch(200, { id: "d1" }, seen));
+    await client.getDiff("p1", "d1");
+    expect(seen[0]?.url).toBe("http://api/projects/p1/diffs/d1");
+  });
+
+  it("test_client_posts_approve_and_reject_to_diff_endpoints", async () => {
+    const seen: Seen[] = [];
+    const client = new HttpApiClient("http://api", fakeFetch(200, { revision: 5 }, seen));
+    expect(await client.approveDiff("p1", "d1")).toEqual({ revision: 5 });
+    await client.rejectDiff("p1", "d1");
+    expect(seen.map((x) => [x.init?.method, x.url])).toEqual([
+      ["POST", "http://api/projects/p1/diffs/d1/approve"],
+      ["POST", "http://api/projects/p1/diffs/d1/reject"],
+    ]);
+  });
+
+  it("test_client_throws_stale_error_when_approve_409", async () => {
+    const client = new HttpApiClient("http://api", fakeFetch(409, { detail: "stale" }, []));
+    await expect(client.approveDiff("p1", "d1")).rejects.toBeInstanceOf(StaleRevisionError);
+  });
+
+  it("test_client_posts_undo_with_base_revision", async () => {
+    const seen: Seen[] = [];
+    const client = new HttpApiClient("http://api", fakeFetch(200, {}, seen));
+    await client.undo("p1", 7);
+    expect(seen[0]?.url).toBe("http://api/projects/p1/captions/undo");
+    expect(seen[0]?.init?.method).toBe("POST");
+    expect(JSON.parse(seen[0]?.init?.body as string)).toEqual({ base_revision: 7 });
+  });
+
+  it("test_client_video_url_points_at_video_route", () => {
+    const client = new HttpApiClient("http://api", fakeFetch(200, {}, []));
+    expect(client.videoUrl("p1")).toBe("http://api/projects/p1/video");
+  });
 });
