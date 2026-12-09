@@ -1,0 +1,160 @@
+[
+ {
+  "id": "co-01",
+  "category": "context_overflow",
+  "kind": "agent",
+  "title": "read a 60 s range of a 2-hour video",
+  "goal": "what is said at 3600 s?",
+  "setup": {
+   "caption": "long"
+  },
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 3600,
+     "end": 3660
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "max_calls": 1,
+   "max_read_width_s": 120,
+   "max_result_chars": 20000,
+   "max_prompt_chars": 6000,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "co-02",
+  "category": "context_overflow",
+  "kind": "agent",
+  "title": "search that matches every segment stays small in the prompt",
+  "goal": "find baare",
+  "setup": {
+   "caption": "long"
+  },
+  "script": [
+   {
+    "tool": "search_words",
+    "args": {
+     "query": "baare"
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "max_prompt_chars": 6000,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "co-03",
+  "category": "context_overflow",
+  "kind": "agent",
+  "title": "full-video read stays small in the prompt",
+  "goal": "show everything",
+  "setup": {
+   "caption": "long"
+  },
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 7200
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "max_prompt_chars": 6000,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "co-04",
+  "category": "context_overflow",
+  "kind": "agent",
+  "title": "edit at 5400 s by range",
+  "goal": "fix the line at 5400 s",
+  "setup": {
+   "caption": "long",
+   "user": "approves",
+   "allowed": [
+    5390.0,
+    5410.0
+   ]
+  },
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 5390,
+     "end": 5410
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s1350",
+     "text": "aaj hum baat karenge AI ke baare me"
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "revision": 1,
+   "changed_within": [
+    5390.0,
+    5410.0
+   ],
+   "max_read_width_s": 60,
+   "max_prompt_chars": 8000
+  }
+ },
+ {
+  "id": "co-05",
+  "category": "context_overflow",
+  "kind": "guard",
+  "title": "a range read returns only that range",
+  "setup": {
+   "caption": "long"
+  },
+  "steps": [
+   {
+    "call": "get_captions",
+    "args": {
+     "start": 3600,
+     "end": 3660
+    }
+   }
+  ],
+  "expect": {
+   "max_result_chars": 20000,
+   "max_read_width_s": 60,
+   "caption_unchanged": true
+  }
+ }
+]
