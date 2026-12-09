@@ -1,5 +1,5 @@
 # 01 — Audio extraction and ASR harness
-- status: in progress (1.1–1.5 built on phase/01-adapters; 1.6 open)
+- status: in progress (1.1–1.5 built on phase/01-adapters; 1.6 built on phase/01-harness, real WER run pending reviewed clips)
 - branch: phase/01-asr-harness
 - arch: architecture.md §3, §7.1, §7.2, §11
 
@@ -35,7 +35,7 @@ Build: adapter, int8, language forced. Integration test marked.
 Build: pick one by model-card license; record license in the report.
 ### 1.5 Groq + Sarvam adapters — AI
 Build: opt-in via env keys; verify limits against live docs first.
-### 1.6 Harness + WER report — AI
+### 1.6 Harness + WER report — AI (status: built; no WER numbers until clips are reviewed)
 Tests: 1. test_report_when_two_models_sorted_by_wer
 Build: `evals/run_asr.py`, report writer.
 
