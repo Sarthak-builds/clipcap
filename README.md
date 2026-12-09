@@ -64,7 +64,7 @@ docker compose up --build       # API at http://localhost:8000
 docker compose up redis -d
 cd backend
 uv sync --extra asr --extra api --extra llm --extra mcp --extra agent
-uv run fastapi dev app/main.py  # terminal 1
+uv run uvicorn app.main:app --reload  # terminal 1
 uv run rq worker clipforge      # terminal 2
 ```
 
