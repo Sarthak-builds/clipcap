@@ -1,0 +1,17 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+YCbCr Matrix: None
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: default,Montserrat,72,&H000AD6FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,65,65,230,1
+Style: alternate,Montserrat,64,&H00FFE500,&H00FFFFFF,&H59000000,&H80000000,-1,0,0,0,100,100,0,0,3,14,0,5,65,65,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.20,default,,0,0,0,,{\k50}Yeh {\k60}video\N{\k50}bahut {\k60}accha
+Dialogue: 0,0:00:02.30,0:00:02.60,default,,0,0,0,,{\k30}hai
