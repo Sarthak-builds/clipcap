@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra api --extra llm --extra mcp --extra agent
+      - run: uv sync --extra api --extra llm --extra mcp --extra agent --extra tracing
       - run: uv run ruff check .
       - run: uv run pyright
       - run: uv run pytest

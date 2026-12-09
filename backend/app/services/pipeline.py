@@ -16,6 +16,7 @@ from app.adapters.transcriber.base import Transcriber
 from app.domain.caption import Caption, Video, from_transcript
 from app.domain.segmentation import Limits, segment
 from app.domain.transcript import Transcript
+from app.services.quality_loop import Tracer
 from app.store.base import ProjectRecord, ProjectStatus, StepState, Store
 from app.store.media import MediaStore
 
@@ -41,6 +42,8 @@ class PipelineDeps:
     max_attempts: int = 3
     backoff_base_s: float = 1.0
     sleep: Callable[[float], None] = time.sleep
+    tracer: Tracer | None = None
+    clock: Callable[[], float] = time.monotonic
 
 
 def _need(value: str | None, what: str) -> str:
@@ -127,18 +130,61 @@ def _attempt_loop(name: str, pid: str, d: PipelineDeps, rec: ProjectRecord) -> s
     return error
 
 
+def _trace(d: PipelineDeps, name: str, attrs: dict[str, object]) -> None:
+    """Send one event. Tracing never breaks a job."""
+    if d.tracer is None:
+        return
+    try:
+        d.tracer.event(name, attrs)
+    except Exception:  # noqa: BLE001  # any tracer backend may fail
+        log.warning("trace failed", extra={"event": name})
+
+
+def _trace_step(d: PipelineDeps, pid: str, name: str, started: float, error: str | None) -> None:
+    state = d.store.get_step(pid, name)
+    _trace(
+        d,
+        "step",
+        {
+            "project_id": pid,
+            "step": name,
+            "status": "failed" if error else "done",
+            "attempts": state.attempts if state else 0,
+            "latency_ms": (d.clock() - started) * 1000,
+            "error": error,
+        },
+    )
+
+
 def run_pipeline(project_id: str, deps: PipelineDeps) -> ProjectStatus:
     rec = deps.store.get_project(project_id)
     if rec is None:
         raise KeyError(project_id)
     deps.store.set_project_status(project_id, "running")
+    job_start = deps.clock()
+    status: ProjectStatus = "done"
+    failed_step: str | None = None
     for name in STEPS:
         state = deps.store.get_step(project_id, name)
         if state is not None and state.status == "done":
             continue
+        started = deps.clock()
         error = _attempt_loop(name, project_id, deps, rec)
+        _trace_step(deps, project_id, name, started, error)
         if error is not None:
             deps.store.set_project_status(project_id, "failed", error)
-            return "failed"
-    deps.store.set_project_status(project_id, "done")
-    return "done"
+            status, failed_step = "failed", name
+            break
+    if status == "done":
+        deps.store.set_project_status(project_id, "done")
+    _trace(
+        deps,
+        "job",
+        {
+            "project_id": project_id,
+            "status": status,
+            "failed_step": failed_step,
+            "latency_ms": (deps.clock() - job_start) * 1000,
+        },
+    )
+    return status
