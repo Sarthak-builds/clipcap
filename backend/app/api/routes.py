@@ -19,6 +19,9 @@ from app.domain.caption import Caption, Clip
 from app.domain.edits import Edit, EditError, StaleRevisionError, TimeRange, apply_diff, make_diff
 from app.domain.segmentation import Limits, segment
 from app.domain.transcript import Lang
+from app.mcp.gate import ApprovalGate, DiffStore
+from app.mcp.tools import ToolContext, call_tool
+from app.services.agent import EditingAgent
 from app.services.export import to_srt, to_vtt
 from app.store.base import ProjectRecord, Store
 from app.store.media import MediaStore, UploadTooLargeError
@@ -26,6 +29,15 @@ from app.store.media import MediaStore, UploadTooLargeError
 log = logging.getLogger("clipforge.api")
 _HEAD_BYTES = 16
 _MAX_NAME = 100
+
+
+@dataclass(frozen=True)
+class AgentDeps:
+    """Editing agent wiring (spec 07). The factory gets one project's tool context."""
+
+    diffs: DiffStore
+    approvals: ApprovalGate
+    factory: Callable[[ToolContext], EditingAgent]
 
 
 @dataclass(frozen=True)
@@ -37,6 +49,7 @@ class ApiDeps:
     queue: JobQueue
     limiter: RateLimiter
     clock: Callable[[], float]
+    agent: AgentDeps | None = None
 
 
 class ProjectOut(BaseModel):
@@ -55,6 +68,21 @@ class PatchRequest(BaseModel):
     ops: list[Edit]
     # Edits outside this range are rejected (CLAUDE.md §10).
     allowed: TimeRange | None = None
+
+
+class ChatRequest(BaseModel):
+    message: str
+    # The range the user wants edited. Set by the user, never by the model (CLAUDE.md section 10).
+    range: TimeRange | None = None
+
+
+class ChatOut(BaseModel):
+    status: str
+    reply: str
+    diff_ids: list[str]
+
+
+_APPLY_STATUS = {"stale_revision": 409, "unknown_diff": 404}
 
 
 def _project_or_404(deps: ApiDeps, project_id: str) -> ProjectRecord:
@@ -225,11 +253,63 @@ def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
         )
 
 
+def _agent_or_501(deps: ApiDeps) -> AgentDeps:
+    if deps.agent is None:
+        raise HTTPException(501, "editing agent is not configured")
+    return deps.agent
+
+
+def _add_agent_routes(app: FastAPI, deps: ApiDeps) -> None:
+    def ctx_for(agent: AgentDeps, project_id: str, allowed: TimeRange | None) -> ToolContext:
+        return ToolContext(
+            project_id=project_id,
+            store=deps.store,
+            diffs=agent.diffs,
+            approvals=agent.approvals,
+            allowed=allowed,
+        )
+
+    def known_diff(agent: AgentDeps, project_id: str, diff_id: str) -> None:
+        _project_or_404(deps, project_id)
+        proposal = agent.diffs.get(diff_id)
+        if proposal is None or proposal.project_id != project_id:
+            raise HTTPException(404, "diff not found")
+
+    @app.post("/projects/{project_id}/chat")
+    def chat(project_id: str, body: ChatRequest) -> ChatOut:
+        agent = _agent_or_501(deps)
+        _caption_or_409(deps, project_id)
+        result = agent.factory(ctx_for(agent, project_id, body.range)).run(project_id, body.message)
+        return ChatOut(status=result.status, reply=result.reply, diff_ids=result.diff_ids)
+
+    @app.post("/projects/{project_id}/diffs/{diff_id}/approve")
+    def approve(project_id: str, diff_id: str) -> dict[str, int]:
+        agent = _agent_or_501(deps)
+        known_diff(agent, project_id, diff_id)
+        if agent.approvals.decision(diff_id) == "rejected":
+            raise HTTPException(409, "diff was rejected")
+        # The only place an Approval is created: an explicit user call.
+        agent.approvals.approve(diff_id)
+        out = call_tool(ctx_for(agent, project_id, None), "apply_diff", {"diff_id": diff_id})
+        if "error" in out:
+            err = out["error"]
+            raise HTTPException(_APPLY_STATUS.get(err["code"], 422), err["message"])
+        return {"revision": out["revision"]}
+
+    @app.post("/projects/{project_id}/diffs/{diff_id}/reject")
+    def reject(project_id: str, diff_id: str) -> dict[str, str]:
+        agent = _agent_or_501(deps)
+        known_diff(agent, project_id, diff_id)
+        agent.approvals.reject(diff_id)
+        return {"status": "rejected"}
+
+
 def create_app(deps: ApiDeps) -> FastAPI:
     app = FastAPI(title="ClipForge")
     _add_middleware(app, deps)
     _add_project_routes(app, deps)
     _add_caption_routes(app, deps)
+    _add_agent_routes(app, deps)
 
     @app.get("/health")
     def health() -> dict[str, str]:

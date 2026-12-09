@@ -10,6 +10,7 @@ asr = ["faster-whisper"]
 hosted = ["httpx"]
 api = ["fastapi>=0.115", "httpx2", "python-multipart", "redis>=5", "rq>=1.16"]
 llm = ["anthropic"]
+mcp = ["mcp"]
 agent = ["langgraph"]
 
 [dependency-groups]
