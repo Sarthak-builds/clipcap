@@ -1,5 +1,5 @@
 # 01 — Audio extraction and ASR harness
-- status: not started
+- status: in progress (1.1–1.5 built on phase/01-adapters; 1.6 open)
 - branch: phase/01-asr-harness
 - arch: architecture.md §3, §7.1, §7.2, §11
 

@@ -1,0 +1,98 @@
+"""faster-whisper adapter: local ASR, int8, forced language, word timestamps.
+
+Library: https://github.com/SYSTRAN/faster-whisper (optional extra `asr`, imported lazily).
+Int8 keeps large models inside a 4 GB GPU (spec 01 concepts).
+The model id comes from config (env), never from code.
+"""
+
+import importlib
+import os
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, Self, cast
+
+from app.domain.transcript import Lang, Transcript, TranscriptSegment, TranscriptWord
+
+MIN_WORD_S = 0.01
+# Whisper has no "auto-hinglish" code. Hindi forced is the safe default for stock models.
+DEFAULT_LANGUAGE_MAP: Mapping[Lang, str] = {"hi": "hi", "en": "en", "auto-hinglish": "hi"}
+
+
+@dataclass(frozen=True)
+class RawWord:
+    word: str
+    start: float
+    end: float
+    probability: float
+
+
+@dataclass(frozen=True)
+class RawSegment:
+    start: float
+    end: float
+    words: list[RawWord] | None
+
+
+class WhisperModelLike(Protocol):
+    def transcribe(
+        self, audio: str, *, language: str | None, word_timestamps: bool
+    ) -> tuple[Iterable[RawSegment], object]: ...
+
+
+def load_whisper_model(model_id: str, device: str, compute_type: str) -> WhisperModelLike:
+    """Build a real faster-whisper model. Fails with a clear message if the extra is missing."""
+    try:
+        module = importlib.import_module("faster_whisper")
+    except ImportError as exc:
+        raise RuntimeError("faster-whisper missing: run `uv sync --extra asr`") from exc
+    model_cls = cast(Callable[..., WhisperModelLike], module.WhisperModel)
+    return model_cls(model_id, device=device, compute_type=compute_type)
+
+
+def repair_words(words: list[RawWord], seg_start: float, seg_end: float) -> TranscriptSegment:
+    """Build a valid segment. Whisper word times can overlap or have zero length.
+
+    We nudge by at most a few ms so the Transcript invariants hold (FR-3). Text is untouched.
+    """
+    out: list[TranscriptWord] = []
+    prev_end = seg_start
+    for w in words:
+        text = w.word.strip()
+        if not text:
+            continue
+        start = max(w.start, prev_end)
+        end = max(w.end, start + MIN_WORD_S)
+        out.append(TranscriptWord(text=text, start=start, end=end, conf=w.probability))
+        prev_end = end
+    return TranscriptSegment(start=seg_start, end=max(seg_end, prev_end), words=out)
+
+
+class FasterWhisperTranscriber:
+    model_env_var = "WHISPER_MODEL_ID"
+
+    def __init__(
+        self,
+        model_factory: Callable[[], WhisperModelLike],
+        language_map: Mapping[Lang, str] = DEFAULT_LANGUAGE_MAP,
+    ) -> None:
+        self._factory = model_factory
+        self._model: WhisperModelLike | None = None
+        self._language_map = language_map
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None, device: str = "auto") -> Self:
+        source = os.environ if env is None else env
+        model_id = source.get(cls.model_env_var)
+        if not model_id:
+            raise ValueError(f"{cls.model_env_var} is not set")
+        return cls(lambda: load_whisper_model(model_id, device, "int8"))
+
+    def transcribe(self, wav: Path, language: Lang) -> Transcript:
+        if self._model is None:
+            self._model = self._factory()
+        segments, _info = self._model.transcribe(
+            str(wav), language=self._language_map[language], word_timestamps=True
+        )
+        out = [repair_words(s.words or [], s.start, s.end) for s in segments]
+        return Transcript(language=language, segments=out)
