@@ -1,5 +1,5 @@
 # 02 — Caption JSON, segmentation, SRT/VTT export
-- status: not started
+- status: done (pending PR merge)
 - branch: phase/02-caption-json
 - arch: architecture.md §4, §7.5
 
