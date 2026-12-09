@@ -1,0 +1,238 @@
+"""FastAPI app factory and routes (architecture §5). Dependencies are injected, never global."""
+
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse, PlainTextResponse
+from pydantic import BaseModel
+
+from app.adapters.media import MediaTool
+from app.api.queue import JobQueue
+from app.api.security import RateLimiter, sign, sniff_video, verify
+from app.config import Settings
+from app.domain.caption import Caption, Clip
+from app.domain.edits import Edit, EditError, StaleRevisionError, TimeRange, apply_diff, make_diff
+from app.domain.segmentation import Limits, segment
+from app.domain.transcript import Lang
+from app.services.export import to_srt, to_vtt
+from app.store.base import ProjectRecord, Store
+from app.store.media import MediaStore, UploadTooLargeError
+
+log = logging.getLogger("clipforge.api")
+_HEAD_BYTES = 16
+_MAX_NAME = 100
+
+
+@dataclass(frozen=True)
+class ApiDeps:
+    settings: Settings
+    store: Store
+    media: MediaStore
+    media_tool: MediaTool
+    queue: JobQueue
+    limiter: RateLimiter
+    clock: Callable[[], float]
+
+
+class ProjectOut(BaseModel):
+    id: str
+    filename: str
+    status: str
+    hosted_asr: bool
+    language: Lang
+    error: str | None
+    caption: Caption | None
+    export_links: dict[str, str]
+
+
+class PatchRequest(BaseModel):
+    base_revision: int
+    ops: list[Edit]
+    # Edits outside this range are rejected (CLAUDE.md §10).
+    allowed: TimeRange | None = None
+
+
+def _project_or_404(deps: ApiDeps, project_id: str) -> ProjectRecord:
+    rec = deps.store.get_project(project_id)
+    if rec is None:
+        raise HTTPException(404, "project not found")
+    return rec
+
+
+def _caption_or_409(deps: ApiDeps, project_id: str) -> Caption:
+    _project_or_404(deps, project_id)
+    caption = deps.store.get_caption(project_id)
+    if caption is None:
+        raise HTTPException(409, "captions are not ready")
+    return caption
+
+
+def _links(deps: ApiDeps, project_id: str) -> dict[str, str]:
+    expires = int(deps.clock()) + deps.settings.link_ttl_s
+    secret = deps.settings.signing_secret
+    return {
+        fmt: f"/projects/{project_id}/export?format={fmt}&expires={expires}"
+        f"&sig={sign(secret, project_id, fmt, expires)}"
+        for fmt in ("srt", "vtt")
+    }
+
+
+def _check_upload(deps: ApiDeps, file: UploadFile) -> str:
+    ext = Path(file.filename or "").suffix.lower()
+    head = file.file.read(_HEAD_BYTES)
+    file.file.seek(0)
+    if not sniff_video(ext, head):
+        raise HTTPException(415, "only mp4 and mov video files are accepted")
+    return ext
+
+
+def _store_upload(deps: ApiDeps, pid: str, ext: str, file: UploadFile) -> Path:
+    try:
+        path = deps.media.save_upload(pid, ext, file.file, deps.settings.max_upload_bytes)
+    except UploadTooLargeError as exc:
+        raise HTTPException(413, "file is too large") from exc
+    try:
+        duration = deps.media_tool.probe_duration(path)
+    except Exception as exc:  # noqa: BLE001  # ffprobe failure means the file is not valid media
+        deps.media.delete(pid)
+        raise HTTPException(422, "file is not readable media") from exc
+    if duration > deps.settings.max_duration_s:
+        deps.media.delete(pid)
+        raise HTTPException(413, "video is too long")
+    return path
+
+
+def _add_middleware(app: FastAPI, deps: ApiDeps) -> None:
+    @app.middleware("http")
+    async def guard(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        ip = request.client.host if request.client else "unknown"
+        if request.url.path != "/health" and not deps.limiter.allow(ip):
+            return JSONResponse({"detail": "rate limit exceeded"}, status_code=429)
+        response = await call_next(request)
+        # Path only: the query string holds the link signature.
+        log.info(
+            "request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+            },
+        )
+        return response
+
+
+def _add_project_routes(app: FastAPI, deps: ApiDeps) -> None:
+    @app.post("/projects", status_code=202)
+    def upload(
+        file: Annotated[UploadFile, File()],
+        language: Annotated[Lang, Form()] = "auto-hinglish",
+        hosted_asr: Annotated[bool, Form()] = False,
+    ) -> dict[str, str]:
+        ext = _check_upload(deps, file)
+        pid = uuid.uuid4().hex
+        _store_upload(deps, pid, ext, file)
+        name = Path(file.filename or "upload").name[:_MAX_NAME]
+        deps.store.create_project(
+            ProjectRecord(
+                id=pid,
+                filename=name,
+                created_at=deps.clock(),
+                language=language,
+                hosted_asr=hosted_asr,
+            )
+        )
+        deps.queue.enqueue(pid)
+        return {"id": pid, "status": "queued"}
+
+    @app.get("/projects/{project_id}")
+    def get_project(project_id: str) -> ProjectOut:
+        rec = _project_or_404(deps, project_id)
+        return ProjectOut(
+            **rec.model_dump(exclude={"created_at"}),
+            caption=deps.store.get_caption(project_id),
+            export_links=_links(deps, project_id),
+        )
+
+    @app.delete("/projects/{project_id}", status_code=204)
+    def delete_project(project_id: str) -> Response:
+        _project_or_404(deps, project_id)
+        deps.media.delete(project_id)
+        deps.store.delete_project(project_id)
+        log.info("project deleted", extra={"project_id": project_id})
+        return Response(status_code=204)
+
+
+def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
+    @app.patch("/projects/{project_id}/captions")
+    def patch_captions(project_id: str, body: PatchRequest) -> Caption:
+        caption = _caption_or_409(deps, project_id)
+        try:
+            if body.base_revision != caption.revision:
+                raise StaleRevisionError(f"current revision is {caption.revision}")
+            diff = make_diff(caption, body.ops)
+            new = apply_diff(caption, diff, body.allowed)
+            deps.store.save_caption(project_id, new, expected_revision=caption.revision)
+        except StaleRevisionError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except EditError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return new
+
+    @app.get("/projects/{project_id}/clips")
+    def get_clips(project_id: str) -> list[Clip]:
+        return _caption_or_409(deps, project_id).clips
+
+    @app.post("/projects/{project_id}/render", status_code=202)
+    def render(project_id: str) -> None:
+        _project_or_404(deps, project_id)
+        raise HTTPException(501, "render is not wired yet")
+
+    @app.get("/projects/{project_id}/export")
+    def export(
+        project_id: str,
+        format: Annotated[Literal["srt", "vtt", "mp4"], Query()],  # noqa: A002  # API contract
+        expires: int = 0,
+        sig: str = "",
+    ) -> Response:
+        if format == "mp4":
+            raise HTTPException(501, "mp4 export is not wired yet")
+        ok = verify(deps.settings.signing_secret, project_id, format, expires, sig, deps.clock())
+        if not ok:
+            raise HTTPException(403, "invalid or expired link")
+        lines = segment(_caption_or_409(deps, project_id), Limits())
+        text, mime = (
+            (to_srt(lines), "application/x-subrip")
+            if format == "srt"
+            else (
+                to_vtt(lines),
+                "text/vtt",
+            )
+        )
+        return PlainTextResponse(
+            text,
+            media_type=mime,
+            headers={
+                "Content-Disposition": f'attachment; filename="captions.{format}"',
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+
+def create_app(deps: ApiDeps) -> FastAPI:
+    app = FastAPI(title="ClipForge")
+    _add_middleware(app, deps)
+    _add_project_routes(app, deps)
+    _add_caption_routes(app, deps)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
