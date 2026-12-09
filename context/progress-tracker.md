@@ -3,9 +3,9 @@
 ## Now
 phase: all code phases merged (00-09). Data-dependent work is blocked on the user.
 spec: context/feature-specs/00-setup-test-set.md (tasks 0.5, 0.6 open)
-task: contract alignment between frontend and backend (branch phase/06b-contract-align)
-branch: phase/06b-contract-align
-status: in review
+task: none open in code. Waiting for user inputs (clips, FFmpeg, keys).
+branch: main
+status: PRs #1-#18 merged
 
 ## Next 3
 1. User supplies 20–30 own or licensed clips; reference drafts + user corrections (0.5).
@@ -19,6 +19,8 @@ status: in review
 - `.env.example` lacks Langfuse and price entries (deny rule blocks edits to `.env.*`).
 
 ## Open to-dos
+- `docs/DEMO-SMOKE.md` is an unrun checklist: run API + frontend together once, then fix what breaks.
+- Old projects keep one style, so their preset select stays disabled.
 - Default script: Romanized for now. User decides later.
 - FR-4b "mixed" script: P1.
 - Sarvam STT price conflict between pages: check live page before use.
@@ -39,11 +41,11 @@ status: in review
 | 03 cleanup + verifier | code done; eval report needs real clips |
 | 04 ASS render | code done; never run on real FFmpeg |
 | 05 API + queue | done (+05b glue: render, agent factory, persistent diffs) |
-| 06 editor UI | built; contract alignment in review (06b) |
+| 06 editor UI | done; matches real API (06b). Never run in a browser with a live API |
 | 07 MCP + agent | code done; chat needs `ANTHROPIC_API_KEY` |
 | 08 quality loop + failure suite | code done; 40-case suite passes offline (guards only); live run open |
 | 09 tracing + deploy + README | code done; images never built |
 
 ## Session log (newest first)
-- 2026-12-09: Merged PRs #1–#15 (phases 00–09 via parallel agents, TDD). Resolved merge conflicts in pyproject, uv.lock, ci, design and worker. Added ADR 0005.
+- 2026-12-09: Merged PRs #1–#18 (06b: video, diff, undo routes; API run command fixed to uvicorn). Earlier: PRs #1–#15 (phases 00–09 via parallel agents, TDD). Resolved merge conflicts in pyproject, uv.lock, ci, design and worker. Added ADR 0005.
 - 2026-12-08: Grilled spec with user (4 rounds). Built context files, hooks, vendored skills.
