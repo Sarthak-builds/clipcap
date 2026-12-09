@@ -17,6 +17,7 @@ from app.domain.caption import Caption, Video, from_transcript
 from app.domain.segmentation import Limits, segment
 from app.domain.transcript import Transcript
 from app.services.quality_loop import Tracer
+from app.services.render.presets import PRESETS
 from app.store.base import ProjectRecord, ProjectStatus, StepState, Store
 from app.store.media import MediaStore
 
@@ -97,6 +98,8 @@ def _build_caption(pid: str, d: PipelineDeps, rec: ProjectRecord) -> None:
         caption = d.quality.build(transcript, wav, rec, video)
     else:
         caption = from_transcript(transcript, pid, video)
+    # Offer every preset up front: `set_style` only accepts ids that exist in `styles`.
+    caption = caption.model_copy(update={"styles": {**PRESETS, **caption.styles}})
     d.store.save_caption(pid, caption, expected_revision=None)
 
 

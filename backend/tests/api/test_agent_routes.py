@@ -113,3 +113,38 @@ def test_chat_returns_501_when_agent_missing(tmp_path: Any) -> None:
     s = Setup(tmp_path, [], with_agent=False)
     assert s.chat().status_code == 501
     assert s.client.post(f"/projects/{PID}/diffs/d1/approve").status_code == 501
+
+
+def test_get_diff_returns_proposal_when_pending(tmp_path: Any) -> None:
+    s = Setup(tmp_path, [EDIT])
+    s.chat()
+    r = s.client.get(f"/projects/{PID}/diffs/d1")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == "d1"
+    assert body["decision"] is None
+    assert body["base_revision"] == 0
+    assert body["diff"]["ops"][0]["kind"] == "edit_word_text"
+    assert body["diff"]["touched"]["start"] == 0.0
+
+
+def test_get_diff_shows_rejected_when_user_rejected(tmp_path: Any) -> None:
+    s = Setup(tmp_path, [EDIT])
+    s.chat()
+    s.client.post(f"/projects/{PID}/diffs/d1/reject")
+    assert s.client.get(f"/projects/{PID}/diffs/d1").json()["decision"] == "rejected"
+
+
+def test_get_diff_returns_404_when_unknown(tmp_path: Any) -> None:
+    s = Setup(tmp_path, [])
+    assert s.client.get(f"/projects/{PID}/diffs/zz").status_code == 404
+
+
+def test_undo_reverts_approved_diff_when_user_undoes(tmp_path: Any) -> None:
+    s = Setup(tmp_path, [EDIT])
+    s.chat()
+    s.client.post(f"/projects/{PID}/diffs/d1/approve")
+    r = s.client.post(f"/projects/{PID}/captions/undo", json={"base_revision": 1})
+    assert r.status_code == 200
+    assert s.rig.caption().segments[0].text == "namaste dosto"
+    assert s.rig.caption().revision == 2

@@ -1,5 +1,5 @@
 # 06 — Editor UI
-- status: in progress
+- status: implemented; contract aligned with backend (branch phase/06b-contract-align); manual run pending
 - branch: phase/06-editor-ui
 - arch: architecture.md §5, §6, §4; design.md; FR-7, FR-8, FR-11
 
@@ -18,13 +18,14 @@ A minimal Next.js editor: upload a video, watch project status, then edit captio
 In: pages upload → project status → editor; caption list with inline edit, undo, split, merge, retime, low-confidence mark (FR-11); two style presets toggle (FR-8); video + caption overlay; chat panel with diff review; loading/empty/error states; biome, `tsc`, vitest; CI job.
 Out: auth, render/export buttons beyond SRT/VTT links, timeline waveform, drag-to-retime, multi-user, clip editor UI, component (DOM) tests, e2e browser tests.
 
-## Contract assumptions (spec drift guard)
-Real today: `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}/captions` (`base_revision`, `ops`, `allowed`), `GET /projects/{id}/clips`, `DELETE`, `GET /health`.
-Not in the backend yet, coded against a typed interface and a fake:
-- `GET /projects/{id}/video` → video bytes for `<video>`. Missing: the player shows an error state until the backend serves it.
-- `POST /projects/{id}/chat` `{message, base_revision}` → `{reply, diff | null}`. Phase 07 owns it. `diff` has the shape of backend `Diff` (`base_revision`, `ops`, `touched`).
-- Approve = `PATCH /captions` with `diff.ops`, `base_revision = diff.base_revision`, `allowed = diff.touched` (ADR 0002: only this call commits). Reject = drop the diff locally.
-Undo: the server has no undo route. The client keeps the last Caption it received and sends inverse ops (text, retime, style). Split and merge undo by the inverse op (merge ↔ split). If an inverse is impossible, undo is disabled for that step.
+## Contract (aligned with the real backend, phase 06b)
+Routes the UI uses: `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}/captions`, `POST /projects/{id}/captions/undo`, `GET /projects/{id}/video`, `POST /projects/{id}/chat`, `GET|POST /projects/{id}/diffs/{diff_id}[/approve|/reject]`. Types come from `frontend/openapi.json` (export with `backend/scripts/export_openapi.py`, then `npm run gen:api`).
+- Video: `GET /projects/{id}/video` streams the stored upload with Range support. The path comes from the media store, never from the request.
+- Chat: `POST /chat` `{message, range?}` → `{status, reply, diff_ids}`. The UI then calls `GET /diffs/{id}` for each id to show before/after. Nothing is saved at this step.
+- Approve: `POST /diffs/{id}/approve`. The server records the Approval and applies the diff (ADR 0002). 409 = stale diff. Reject: `POST /diffs/{id}/reject`.
+- Presets: new projects store `default` and `alternate` in `caption.styles`. The select is enabled when the caption has two or more styles; older projects keep one.
+- Undo: `POST /captions/undo` `{base_revision}`. The server keeps a stack (20 entries) of captions before each saved edit (PATCH or approved diff) and restores the last one as a new revision. 409 = stale revision or nothing to undo. Merge can be undone.
+Gap: the undo stack and the diff store are per server. The UI enables Undo only after a save in the current session.
 
 ## Seams under test
 - `edits.ts` (pure): catches wrong op shape, wrong ids, invalid split/retime guards; misses the server's own validation.
@@ -39,7 +40,7 @@ Undo: the server has no undo route. The client keeps the last Caption it receive
 - Given status `done` with captions, when the page loads, then the editor opens.
 - Given a word is edited inline, when saved, then `PATCH` carries `base_revision` and one `edit_word_text` op, and the list shows the returned revision.
 - Given the server answers 409, when any edit is sent, then the client refetches, shows the stale banner, and keeps no optimistic change.
-- Given an edit was saved, when Undo is pressed, then the inverse op is sent and the text returns to before.
+- Given an edit was saved, when Undo is pressed, then `POST /captions/undo` is sent with the current revision and the text returns to before (merge too).
 - Given a segment with ≥ 2 words, when Split is used before word k (k ≥ 1), then a `split_segment` op is sent; the first word has no Split.
 - Given the last segment, then Merge is disabled; otherwise a `merge_segments` op is sent.
 - Given a retime with `start ≥ end` or a word outside its segment, when submitted, then no request is sent and a field error shows.
@@ -48,8 +49,8 @@ Undo: the server has no undo route. The client keeps the last Caption it receive
 - Given the segment's style, when overlaid, then colour, outline, position and highlight come from `caption.styles[style_id]`, and size scales by video height / 1920.
 - Given the preset toggle, when switched, then `set_style` ops are sent for the selected segment.
 - Given a chat message, when sent, then the reply shows; when a diff returns, then it shows before/after per touched segment with Approve and Reject.
-- Given Approve, then `PATCH` is sent with the diff's `base_revision`; given Reject, then no caption request is sent.
-- Given a diff whose `base_revision` is stale at approval (409), then the diff is marked stale and cannot be approved.
+- Given Approve, then `POST /diffs/{id}/approve` is sent; given Reject, then `POST /diffs/{id}/reject` is sent and no caption PATCH is sent.
+- Given a diff that is stale at approval (409), then the diff is marked stale and cannot be approved.
 - Given loading, empty and error data, then each screen shows its state from design.md.
 - Given keyboard use, then every control is reachable and shows a focus ring.
 
@@ -68,7 +69,7 @@ Tests: test_diff_view_shows_before_after_when_edit_word_text · test_diff_view_h
 Loading, empty, error screens; stale banner; focus; responsive layout. Checked by `tsc` + manual run (no DOM tests).
 
 ## Interfaces
-`ApiClient { uploadVideo, getProject, patchCaptions, chat, videoUrl }` · pure `lib/*` modules · `EditorSession` (state + actions, takes an `ApiClient`).
+`ApiClient { uploadVideo, getProject, patchCaptions, chat, getDiff, approveDiff, rejectDiff, undo, videoUrl }` · pure `lib/*` modules · `EditorSession` (state + actions, takes an `ApiClient`).
 
 ## Security notes
 Transcript text is untrusted: render as text nodes only, never `dangerouslySetInnerHTML`. Chat replies and diff text are data. Approve is the only commit path. No secrets in the client; API base URL from `NEXT_PUBLIC_API_URL`. Upload type/size are checked by the server; the client filters `.mp4,.mov` for convenience only.

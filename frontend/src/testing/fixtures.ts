@@ -33,6 +33,8 @@ export function makeCaption(): Caption {
         background: null,
         position: "bottom",
         highlight: "#FFD400",
+        outline_width: 5,
+        shadow: 2,
       },
       alt: {
         font: "Inter",
@@ -42,6 +44,8 @@ export function makeCaption(): Caption {
         background: "#000000",
         position: "middle",
         highlight: null,
+        outline_width: 14,
+        shadow: 0,
       },
     },
     clips: [],

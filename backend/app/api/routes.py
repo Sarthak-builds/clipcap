@@ -16,11 +16,20 @@ from app.api.queue import JobQueue
 from app.api.security import RateLimiter, sign, sniff_video, verify
 from app.config import Settings
 from app.domain.caption import Caption, Clip
-from app.domain.edits import Edit, EditError, StaleRevisionError, TimeRange, apply_diff, make_diff
+from app.domain.edits import (
+    Edit,
+    EditError,
+    StaleRevisionError,
+    TimeRange,
+    apply_diff,
+    make_diff,
+)
+from app.domain.edits import undo as undo_caption
 from app.domain.segmentation import Limits, segment
 from app.domain.transcript import Lang
-from app.mcp.gate import ApprovalGate, DiffStore
+from app.mcp.gate import ApprovalGate, Decision, DiffStore, Proposal
 from app.mcp.tools import ToolContext, call_tool
+from app.services import history
 from app.services.agent import EditingAgent
 from app.services.export import to_srt, to_vtt
 from app.services.render.service import RENDER_PATH, RENDER_STATUS
@@ -76,6 +85,16 @@ class ChatRequest(BaseModel):
     message: str
     # The range the user wants edited. Set by the user, never by the model (CLAUDE.md section 10).
     range: TimeRange | None = None
+
+
+class UndoRequest(BaseModel):
+    base_revision: int
+
+
+class DiffOut(Proposal):
+    """A stored proposal plus the user's decision, so the UI can show it before approval."""
+
+    decision: Decision | None = None
 
 
 class ChatOut(BaseModel):
@@ -195,6 +214,10 @@ def _add_project_routes(app: FastAPI, deps: ApiDeps) -> None:
             export_links=_links(deps, project_id),
         )
 
+    @app.get("/projects/{project_id}/video")
+    def get_video(project_id: str) -> Response:
+        return _video_response(deps, project_id)
+
     @app.delete("/projects/{project_id}", status_code=204)
     def delete_project(project_id: str) -> Response:
         _project_or_404(deps, project_id)
@@ -202,6 +225,20 @@ def _add_project_routes(app: FastAPI, deps: ApiDeps) -> None:
         deps.store.delete_project(project_id)
         log.info("project deleted", extra={"project_id": project_id})
         return Response(status_code=204)
+
+
+_VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime"}
+
+
+def _video_response(deps: ApiDeps, project_id: str) -> Response:
+    _project_or_404(deps, project_id)
+    # The path comes from the media store (hex project id), never from the request.
+    path = deps.media.upload_path(project_id)
+    media_type = _VIDEO_TYPES.get(path.suffix.lower()) if path else None
+    if path is None or media_type is None or not path.is_file():
+        raise HTTPException(404, "video not found")
+    # FileResponse answers Range requests, so the browser can seek.
+    return FileResponse(path, media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})
 
 
 def _mp4_response(deps: ApiDeps, project_id: str) -> Response:
@@ -233,7 +270,24 @@ def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
             raise HTTPException(409, str(exc)) from exc
         except EditError as exc:
             raise HTTPException(422, str(exc)) from exc
+        history.push(deps.store, project_id, caption, new.revision)
         return new
+
+    @app.post("/projects/{project_id}/captions/undo")
+    def undo_captions(project_id: str, body: UndoRequest) -> Caption:
+        caption = _caption_or_409(deps, project_id)
+        if body.base_revision != caption.revision:
+            raise HTTPException(409, f"current revision is {caption.revision}")
+        entry = history.top_for(deps.store, project_id, caption.revision)
+        if entry is None:
+            raise HTTPException(409, "nothing to undo")
+        restored = undo_caption(entry.before, caption)
+        try:
+            deps.store.save_caption(project_id, restored, expected_revision=caption.revision)
+        except StaleRevisionError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        history.pop(deps.store, project_id, restored.revision)
+        return restored
 
     @app.get("/projects/{project_id}/clips")
     def get_clips(project_id: str) -> list[Clip]:
@@ -306,18 +360,29 @@ def _add_agent_routes(app: FastAPI, deps: ApiDeps) -> None:
         result = agent.factory(ctx_for(agent, project_id, body.range)).run(project_id, body.message)
         return ChatOut(status=result.status, reply=result.reply, diff_ids=result.diff_ids)
 
+    @app.get("/projects/{project_id}/diffs/{diff_id}")
+    def get_diff(project_id: str, diff_id: str) -> DiffOut:
+        agent = _agent_or_501(deps)
+        known_diff(agent, project_id, diff_id)
+        proposal = agent.diffs.get(diff_id)
+        assert proposal is not None  # known_diff raised 404 otherwise
+        return DiffOut(**proposal.model_dump(), decision=agent.approvals.decision(diff_id))
+
     @app.post("/projects/{project_id}/diffs/{diff_id}/approve")
     def approve(project_id: str, diff_id: str) -> dict[str, int]:
         agent = _agent_or_501(deps)
         known_diff(agent, project_id, diff_id)
         if agent.approvals.decision(diff_id) == "rejected":
             raise HTTPException(409, "diff was rejected")
+        before = deps.store.get_caption(project_id)
         # The only place an Approval is created: an explicit user call.
         agent.approvals.approve(diff_id)
         out = call_tool(ctx_for(agent, project_id, None), "apply_diff", {"diff_id": diff_id})
         if "error" in out:
             err = out["error"]
             raise HTTPException(_APPLY_STATUS.get(err["code"], 422), err["message"])
+        if before is not None:
+            history.push(deps.store, project_id, before, out["revision"])
         return {"revision": out["revision"]}
 
     @app.post("/projects/{project_id}/diffs/{diff_id}/reject")

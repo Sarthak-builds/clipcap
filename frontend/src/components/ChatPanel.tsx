@@ -79,22 +79,25 @@ function Message(props: {
   return (
     <div className="stack">
       {/* Text node only: agent and transcript text are untrusted data. */}
-      <div className={`msg msg--${m.role}`}>{m.text}</div>
+      {m.text ? <div className={`msg msg--${m.role}`}>{m.text}</div> : null}
       {m.diff ? (
         <section className="diff" aria-label="Proposed change">
           <h3>Proposed change</h3>
-          {diffView(props.caption, m.diff.diff).map((row) => (
-            <div key={row.key} className="diff__row">
-              <div>
-                <div className="diff__label">Before · {row.label}</div>
-                <div className="diff__side diff__side--before">{row.before}</div>
-              </div>
-              <div>
-                <div className="diff__label">After</div>
-                <div className="diff__side diff__side--after">{row.after}</div>
-              </div>
-            </div>
-          ))}
+          <p>{m.diff.summary}</p>
+          {m.diff.diff
+            ? diffView(props.caption, m.diff.diff).map((row) => (
+                <div key={row.key} className="diff__row">
+                  <div>
+                    <div className="diff__label">Before · {row.label}</div>
+                    <div className="diff__side diff__side--before">{row.before}</div>
+                  </div>
+                  <div>
+                    <div className="diff__label">After</div>
+                    <div className="diff__side diff__side--after">{row.after}</div>
+                  </div>
+                </div>
+              ))
+            : null}
           <DiffActions id={m.id} status={m.diff.status} session={session} busy={props.busy} />
         </section>
       ) : null}

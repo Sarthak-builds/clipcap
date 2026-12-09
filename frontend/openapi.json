@@ -102,6 +102,55 @@
         "title": "Caption",
         "type": "object"
       },
+      "ChatOut": {
+        "properties": {
+          "diff_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Diff Ids",
+            "type": "array"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reply",
+          "diff_ids"
+        ],
+        "title": "ChatOut",
+        "type": "object"
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
       "Clip": {
         "properties": {
           "end": {
@@ -133,6 +182,148 @@
           "reason"
         ],
         "title": "Clip",
+        "type": "object"
+      },
+      "ClipAdjust": {
+        "properties": {
+          "clip_id": {
+            "title": "Clip Id",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "clip_id",
+          "start",
+          "end"
+        ],
+        "title": "ClipAdjust",
+        "type": "object"
+      },
+      "Diff": {
+        "properties": {
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "ops": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "edit_word_text": "#/components/schemas/EditWordText",
+                  "merge_segments": "#/components/schemas/MergeSegments",
+                  "retime_word": "#/components/schemas/RetimeWord",
+                  "set_style": "#/components/schemas/SetStyle",
+                  "split_segment": "#/components/schemas/SplitSegment"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EditWordText"
+                },
+                {
+                  "$ref": "#/components/schemas/SplitSegment"
+                },
+                {
+                  "$ref": "#/components/schemas/MergeSegments"
+                },
+                {
+                  "$ref": "#/components/schemas/RetimeWord"
+                },
+                {
+                  "$ref": "#/components/schemas/SetStyle"
+                }
+              ]
+            },
+            "title": "Ops",
+            "type": "array"
+          },
+          "touched": {
+            "$ref": "#/components/schemas/TimeRange"
+          }
+        },
+        "required": [
+          "base_revision",
+          "ops",
+          "touched"
+        ],
+        "title": "Diff",
+        "type": "object"
+      },
+      "DiffOut": {
+        "description": "A stored proposal plus the user's decision, so the UI can show it before approval.",
+        "properties": {
+          "allowed": {
+            "$ref": "#/components/schemas/TimeRange"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "clip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClipAdjust"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Diff"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "base_revision",
+          "allowed",
+          "summary"
+        ],
+        "title": "DiffOut",
         "type": "object"
       },
       "EditWordText": {
@@ -320,6 +511,17 @@
             "title": "Language",
             "type": "string"
           },
+          "render_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Render Status"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -332,6 +534,7 @@
           "hosted_asr",
           "language",
           "error",
+          "render_status",
           "caption",
           "export_links"
         ],
@@ -506,6 +709,12 @@
             "title": "Outline",
             "type": "string"
           },
+          "outline_width": {
+            "default": 4,
+            "minimum": 0.0,
+            "title": "Outline Width",
+            "type": "integer"
+          },
           "position": {
             "default": "bottom",
             "enum": [
@@ -515,6 +724,12 @@
             ],
             "title": "Position",
             "type": "string"
+          },
+          "shadow": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Shadow",
+            "type": "integer"
           },
           "size": {
             "default": 64,
@@ -541,6 +756,19 @@
           "end"
         ],
         "title": "TimeRange",
+        "type": "object"
+      },
+      "UndoRequest": {
+        "properties": {
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "base_revision"
+        ],
+        "title": "UndoRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -836,6 +1064,104 @@
         "summary": "Patch Captions"
       }
     },
+    "/projects/{project_id}/captions/undo": {
+      "post": {
+        "operationId": "undo_captions_projects__project_id__captions_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Caption"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Captions"
+      }
+    },
+    "/projects/{project_id}/chat": {
+      "post": {
+        "operationId": "chat_projects__project_id__chat_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat"
+      }
+    },
     "/projects/{project_id}/clips": {
       "get": {
         "operationId": "get_clips_projects__project_id__clips_get",
@@ -877,6 +1203,158 @@
           }
         },
         "summary": "Get Clips"
+      }
+    },
+    "/projects/{project_id}/diffs/{diff_id}": {
+      "get": {
+        "operationId": "get_diff_projects__project_id__diffs__diff_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "diff_id",
+            "required": true,
+            "schema": {
+              "title": "Diff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Diff"
+      }
+    },
+    "/projects/{project_id}/diffs/{diff_id}/approve": {
+      "post": {
+        "operationId": "approve_projects__project_id__diffs__diff_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "diff_id",
+            "required": true,
+            "schema": {
+              "title": "Diff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Approve Projects  Project Id  Diffs  Diff Id  Approve Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve"
+      }
+    },
+    "/projects/{project_id}/diffs/{diff_id}/reject": {
+      "post": {
+        "operationId": "reject_projects__project_id__diffs__diff_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "diff_id",
+            "required": true,
+            "schema": {
+              "title": "Diff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Reject Projects  Project Id  Diffs  Diff Id  Reject Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject"
       }
     },
     "/projects/{project_id}/export": {
@@ -968,7 +1446,13 @@
           "202": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Render Projects  Project Id  Render Post",
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
@@ -985,6 +1469,43 @@
           }
         },
         "summary": "Render"
+      }
+    },
+    "/projects/{project_id}/video": {
+      "get": {
+        "operationId": "get_video_projects__project_id__video_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Video"
       }
     }
   }

@@ -12,18 +12,8 @@ export type Project = S["ProjectOut"];
 export type Edit = S["PatchRequest"]["ops"][number];
 export type PatchRequest = S["PatchRequest"];
 
-/**
- * A proposed edit set from the agent (ADR 0002). Mirrors backend `domain.edits.Diff`.
- * Not in the OpenAPI schema yet: phase 07 adds the chat route. Assumed contract.
- */
-export interface Diff {
-  base_revision: number;
-  ops: Edit[];
-  touched: TimeRange;
-}
-
-/** `POST /projects/{id}/chat` response. Assumed contract (phase 07). */
-export interface ChatReply {
-  reply: string;
-  diff: Diff | null;
-}
+export type ChatResult = S["ChatOut"];
+/** A stored agent proposal (ADR 0002) plus the user's decision. `GET /projects/{id}/diffs/{id}`. */
+export type DiffProposal = S["DiffOut"];
+export type Diff = NonNullable<DiffProposal["diff"]>;
+export type ClipAdjust = NonNullable<DiffProposal["clip"]>;
