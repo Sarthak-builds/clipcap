@@ -21,3 +21,14 @@ def test_presets_when_compared_differ_in_look() -> None:
     assert a.background != b.background
     assert a.highlight != b.highlight
     assert a.font == b.font == "Montserrat"
+
+
+def test_style_defaults_apply_when_finish_fields_missing() -> None:
+    style = Style.model_validate({"font": "Inter"})
+
+    assert (style.shadow, style.outline_width) == (0, 4)
+
+
+def test_presets_hold_finish_values_when_loaded() -> None:
+    assert (PRESETS[DEFAULT_PRESET].outline_width, PRESETS[DEFAULT_PRESET].shadow) == (5, 2)
+    assert (PRESETS[ALTERNATE_PRESET].outline_width, PRESETS[ALTERNATE_PRESET].shadow) == (14, 0)

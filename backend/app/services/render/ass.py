@@ -8,7 +8,6 @@ import unicodedata
 
 from app.domain.caption import Caption, Style, Word
 from app.domain.segmentation import CaptionLine
-from app.services.render.presets import Finish, finish_for
 from app.services.render.resolution import VERTICAL, Resolution
 
 _HEX = re.compile(r"^#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?$")
@@ -70,10 +69,9 @@ def _style_names(styles: dict[str, Style]) -> dict[str, str]:
     return names
 
 
-def _style_line(name: str, style_id: str, s: Style, res: Resolution) -> str:
+def _style_line(name: str, s: Style, res: Resolution) -> str:
     if "," in s.font or any(unicodedata.category(c).startswith("C") for c in s.font):
         raise ValueError(f"invalid font name {s.font!r}")
-    f: Finish = finish_for(style_id)
     base = ass_colour(s.color)
     primary = ass_colour(s.highlight) if s.highlight else base
     if s.background:
@@ -82,10 +80,9 @@ def _style_line(name: str, style_id: str, s: Style, res: Resolution) -> str:
         border, outline, back = 1, ass_colour(s.outline), _SHADOW_COLOUR
     margin_v = round(_MARGIN_V[s.position] * res.height)
     margin_h = round(0.06 * res.width)
-    bold = -1 if f.bold else 0
     return (
         f"Style: {name},{s.font},{s.size},{primary},{base},{outline},{back},"
-        f"{bold},0,0,0,100,100,0,0,{border},{f.outline_width},{f.shadow},"
+        f"-1,0,0,0,100,100,0,0,{border},{s.outline_width},{s.shadow},"
         f"{_ALIGNMENT[s.position]},{margin_h},{margin_h},{margin_v},1"
     )
 
@@ -126,7 +123,7 @@ def to_ass(caption: Caption, lines: list[CaptionLine], res: Resolution = VERTICA
         "WrapStyle: 2", "ScaledBorderAndShadow: yes", "YCbCr Matrix: None",
         "", "[V4+ Styles]", f"Format: {_STYLE_FORMAT}",
     ]  # fmt: skip
-    out += [_style_line(names[i], i, s, res) for i, s in caption.styles.items()]
+    out += [_style_line(names[i], s, res) for i, s in caption.styles.items()]
     out += ["", "[Events]", f"Format: {_EVENT_FORMAT}"]
     for line in lines:
         style_id = style_of[line.word_ids[0]]
