@@ -3,9 +3,9 @@
 ## Now
 phase: 00 — setup, test set, labeling guide
 spec: context/feature-specs/00-setup-test-set.md
-task: not started (setup PR open for review first)
-branch: chore/context-setup
-status: context setup done; waiting for merge
+task: 0.1 done (scaffold). Parallel phase work in progress.
+branch: phase/00-setup-test-set
+status: context PR #1 merged; scaffold PR open
 
 ## Next 3
 1. 00.1 Toolchain: install FFmpeg, pin Python 3.12, scaffold `backend/` with `uv`.
@@ -14,6 +14,7 @@ status: context setup done; waiting for merge
 
 ## Blockers
 - User must supply 20–30 own or licensed clips (phase 00).
+- FFmpeg download failed on this machine (winget network error). Integration tests are marked and skipped until installed.
 
 ## Open to-dos
 - Default script: Romanized for now. User decides later.
