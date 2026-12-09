@@ -1,0 +1,25 @@
+{
+  "clips": [
+    {
+      "id": "example-001",
+      "source": "synthetic example, no real media",
+      "license": "CC0-1.0",
+      "language": "hinglish",
+      "duration_s": 45.0,
+      "script_refs": {
+        "roman": "references/example-001.roman.txt",
+        "devanagari": "references/example-001.devanagari.txt"
+      },
+      "review_status": "unreviewed"
+    },
+    {
+      "id": "example-002",
+      "source": "synthetic example, no real media",
+      "license": "CC0-1.0",
+      "language": "en",
+      "duration_s": 60.0,
+      "script_refs": { "roman": "references/example-002.roman.txt" },
+      "review_status": "reviewed"
+    }
+  ]
+}
