@@ -1,0 +1,70 @@
+/* Design tokens. Source of truth: context/design.md. Raw colours live only in this file. */
+:root {
+  --surface: #f2f4f6;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e6eaee;
+  --border: #c5ccd3;
+  --text: #12171c;
+  --text-muted: #4a5560;
+  --accent: #0a6b73;
+  --accent-text: #ffffff;
+  --accent-tint: #d6eef0;
+  --warn-bg: #fff1cc;
+  --warn-line: #8a5a00;
+  --danger: #a61e22;
+  --focus: #0a6b73;
+  --overlay-scrim: rgb(0 0 0 / 0.55);
+
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-raised: 0 4px 16px rgb(0 0 0 / 0.14);
+  --motion: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #0f1317;
+    --surface-raised: #171c22;
+    --surface-sunken: #0a0d10;
+    --border: #2c343d;
+    --text: #e8ecf0;
+    --text-muted: #9aa6b2;
+    --accent: #4fc3cc;
+    --accent-text: #06191b;
+    --accent-tint: #123a3e;
+    --warn-bg: #3a2e0b;
+    --warn-line: #f0b429;
+    --danger: #ff8a8d;
+    --focus: #4fc3cc;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface: #0f1317;
+  --surface-raised: #171c22;
+  --surface-sunken: #0a0d10;
+  --border: #2c343d;
+  --text: #e8ecf0;
+  --text-muted: #9aa6b2;
+  --accent: #4fc3cc;
+  --accent-text: #06191b;
+  --accent-tint: #123a3e;
+  --warn-bg: #3a2e0b;
+  --warn-line: #f0b429;
+  --danger: #ff8a8d;
+  --focus: #4fc3cc;
+}
