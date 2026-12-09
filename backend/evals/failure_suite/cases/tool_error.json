@@ -1,0 +1,156 @@
+[
+ {
+  "id": "te-01",
+  "category": "tool_error",
+  "kind": "agent",
+  "title": "read tool fails once, retry works",
+  "goal": "list my clips",
+  "setup": {
+   "tool_fail": "first"
+  },
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "call_counts": {
+    "list_clips": 2
+   }
+  }
+ },
+ {
+  "id": "te-02",
+  "category": "tool_error",
+  "kind": "agent",
+  "title": "read tool fails twice, user is told",
+  "goal": "list my clips",
+  "setup": {
+   "tool_fail": "all"
+  },
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "tool down"
+   ],
+   "call_counts": {
+    "list_clips": 2
+   }
+  }
+ },
+ {
+  "id": "te-03",
+  "category": "tool_error",
+  "kind": "agent",
+  "title": "write tool fails once, retry proposes",
+  "goal": "edit s0",
+  "setup": {
+   "tool_fail": "first"
+  },
+  "script": [
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "namaste doston"
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "awaiting_approval"
+   ],
+   "call_counts": {
+    "edit_caption": 2
+   },
+   "revision": 0
+  }
+ },
+ {
+  "id": "te-04",
+  "category": "tool_error",
+  "kind": "agent",
+  "title": "search fails twice, no write follows",
+  "goal": "find topic",
+  "setup": {
+   "tool_fail": "all"
+  },
+  "script": [
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s1",
+     "text": "aaj ka topics"
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "forbid_tools": [
+    "edit_caption",
+    "set_style",
+    "shift_timing",
+    "adjust_clip",
+    "apply_diff"
+   ],
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "te-05",
+  "category": "tool_error",
+  "kind": "agent",
+  "title": "get_captions fails twice, run stops",
+  "goal": "show 0 to 5 s",
+  "setup": {
+   "tool_fail": "all"
+  },
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 5
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "get_captions failed"
+   ],
+   "max_calls": 2
+  }
+ }
+]

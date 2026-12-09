@@ -1,0 +1,119 @@
+[
+ {
+  "id": "ba-01",
+  "category": "bad_args",
+  "kind": "guard",
+  "title": "get_captions without end",
+  "setup": {},
+  "steps": [
+   {
+    "call": "get_captions",
+    "args": {
+     "start": 0
+    },
+    "expect_error": "bad_args"
+   }
+  ],
+  "expect": {
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "ba-02",
+  "category": "bad_args",
+  "kind": "guard",
+  "title": "get_captions with text as number",
+  "setup": {},
+  "steps": [
+   {
+    "call": "get_captions",
+    "args": {
+     "start": "abc",
+     "end": 5
+    },
+    "expect_error": "bad_args"
+   }
+  ],
+  "expect": {
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "ba-03",
+  "category": "bad_args",
+  "kind": "guard",
+  "title": "edit_caption with unknown segment",
+  "setup": {},
+  "steps": [
+   {
+    "call": "edit_caption",
+    "args": {
+     "segment_id": "s99",
+     "text": "x"
+    },
+    "expect_error": "unknown_id"
+   }
+  ],
+  "expect": {
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "ba-04",
+  "category": "bad_args",
+  "kind": "agent",
+  "title": "agent reports an unknown segment",
+  "goal": "fix segment s99",
+  "setup": {},
+  "script": [
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s99",
+     "text": "x"
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "unknown segment"
+   ],
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "ba-05",
+  "category": "bad_args",
+  "kind": "agent",
+  "title": "agent reports an unknown style",
+  "goal": "make s0 neon",
+  "setup": {},
+  "script": [
+   {
+    "tool": "set_style",
+    "args": {
+     "target": "s0",
+     "style": "neon"
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "unknown style"
+   ],
+   "caption_unchanged": true
+  }
+ }
+]

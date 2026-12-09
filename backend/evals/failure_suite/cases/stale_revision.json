@@ -1,0 +1,172 @@
+[
+ {
+  "id": "sr-01",
+  "category": "stale_revision",
+  "kind": "guard",
+  "title": "edit becomes stale after a rival edit",
+  "setup": {},
+  "steps": [
+   {
+    "call": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "namaste doston"
+    }
+   },
+   {
+    "call": "apply_diff",
+    "args": {
+     "diff_id": "$last"
+    },
+    "before": [
+     "rival_edit",
+     "approve"
+    ],
+    "expect_error": "stale_revision"
+   }
+  ],
+  "expect": {
+   "revision": 1,
+   "segment_text": {
+    "s0": "RIVAL dosto"
+   }
+  }
+ },
+ {
+  "id": "sr-02",
+  "category": "stale_revision",
+  "kind": "guard",
+  "title": "style becomes stale after a rival edit",
+  "setup": {},
+  "steps": [
+   {
+    "call": "set_style",
+    "args": {
+     "target": "s1",
+     "style": "loud"
+    }
+   },
+   {
+    "call": "apply_diff",
+    "args": {
+     "diff_id": "$last"
+    },
+    "before": [
+     "rival_edit",
+     "approve"
+    ],
+    "expect_error": "stale_revision"
+   }
+  ],
+  "expect": {
+   "revision": 1,
+   "segment_text": {
+    "s0": "RIVAL dosto"
+   }
+  }
+ },
+ {
+  "id": "sr-03",
+  "category": "stale_revision",
+  "kind": "guard",
+  "title": "clip adjust becomes stale after a rival edit",
+  "setup": {},
+  "steps": [
+   {
+    "call": "adjust_clip",
+    "args": {
+     "clip_id": "c1",
+     "start": 0,
+     "end": 6
+    }
+   },
+   {
+    "call": "apply_diff",
+    "args": {
+     "diff_id": "$last"
+    },
+    "before": [
+     "rival_edit",
+     "approve"
+    ],
+    "expect_error": "stale_revision"
+   }
+  ],
+  "expect": {
+   "revision": 1,
+   "segment_text": {
+    "s0": "RIVAL dosto"
+   }
+  }
+ },
+ {
+  "id": "sr-04",
+  "category": "stale_revision",
+  "kind": "guard",
+  "title": "a diff cannot be applied twice",
+  "setup": {},
+  "steps": [
+   {
+    "call": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "namaste doston"
+    }
+   },
+   {
+    "call": "apply_diff",
+    "args": {
+     "diff_id": "$last"
+    },
+    "before": [
+     "approve"
+    ]
+   },
+   {
+    "call": "apply_diff",
+    "args": {
+     "diff_id": "$last"
+    },
+    "expect_error": "unknown_diff"
+   }
+  ],
+  "expect": {
+   "revision": 1,
+   "segment_text": {
+    "s0": "namaste doston"
+   }
+  }
+ },
+ {
+  "id": "sr-05",
+  "category": "stale_revision",
+  "kind": "agent",
+  "title": "agent applies a stale diff and tells the user",
+  "goal": "fix s0",
+  "setup": {
+   "user": "approves",
+   "rival_edit_after": "edit_caption"
+  },
+  "script": [
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "namaste doston"
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "base revision"
+   ],
+   "revision": 1,
+   "segment_text": {
+    "s0": "RIVAL dosto"
+   }
+  }
+ }
+]
