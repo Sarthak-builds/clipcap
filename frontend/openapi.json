@@ -1,0 +1,991 @@
+{
+  "components": {
+    "schemas": {
+      "Body_upload_projects_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "hosted_asr": {
+            "default": false,
+            "title": "Hosted Asr",
+            "type": "boolean"
+          },
+          "language": {
+            "default": "auto-hinglish",
+            "enum": [
+              "hi",
+              "en",
+              "auto-hinglish"
+            ],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_projects_post",
+        "type": "object"
+      },
+      "Caption": {
+        "properties": {
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/Clip"
+            },
+            "title": "Clips",
+            "type": "array"
+          },
+          "glossary": {
+            "items": {
+              "$ref": "#/components/schemas/GlossaryEntry"
+            },
+            "title": "Glossary",
+            "type": "array"
+          },
+          "language": {
+            "enum": [
+              "hi",
+              "en",
+              "auto-hinglish"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "script": {
+            "enum": [
+              "romanized",
+              "devanagari"
+            ],
+            "title": "Script",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "styles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Style"
+            },
+            "title": "Styles",
+            "type": "object"
+          },
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          }
+        },
+        "required": [
+          "project_id",
+          "video",
+          "language",
+          "script",
+          "segments"
+        ],
+        "title": "Caption",
+        "type": "object"
+      },
+      "Clip": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "score",
+          "reason"
+        ],
+        "title": "Clip",
+        "type": "object"
+      },
+      "EditWordText": {
+        "properties": {
+          "kind": {
+            "const": "edit_word_text",
+            "default": "edit_word_text",
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "text"
+        ],
+        "title": "EditWordText",
+        "type": "object"
+      },
+      "GlossaryEntry": {
+        "properties": {
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "variants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "term"
+        ],
+        "title": "GlossaryEntry",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MergeSegments": {
+        "description": "Merge `segment_id` with the segment that follows it.",
+        "properties": {
+          "kind": {
+            "const": "merge_segments",
+            "default": "merge_segments",
+            "title": "Kind",
+            "type": "string"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id"
+        ],
+        "title": "MergeSegments",
+        "type": "object"
+      },
+      "PatchRequest": {
+        "properties": {
+          "allowed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "ops": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "edit_word_text": "#/components/schemas/EditWordText",
+                  "merge_segments": "#/components/schemas/MergeSegments",
+                  "retime_word": "#/components/schemas/RetimeWord",
+                  "set_style": "#/components/schemas/SetStyle",
+                  "split_segment": "#/components/schemas/SplitSegment"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EditWordText"
+                },
+                {
+                  "$ref": "#/components/schemas/SplitSegment"
+                },
+                {
+                  "$ref": "#/components/schemas/MergeSegments"
+                },
+                {
+                  "$ref": "#/components/schemas/RetimeWord"
+                },
+                {
+                  "$ref": "#/components/schemas/SetStyle"
+                }
+              ]
+            },
+            "title": "Ops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base_revision",
+          "ops"
+        ],
+        "title": "PatchRequest",
+        "type": "object"
+      },
+      "ProjectOut": {
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Caption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "export_links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Export Links",
+            "type": "object"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "hosted_asr": {
+            "title": "Hosted Asr",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "hi",
+              "en",
+              "auto-hinglish"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "status",
+          "hosted_asr",
+          "language",
+          "error",
+          "caption",
+          "export_links"
+        ],
+        "title": "ProjectOut",
+        "type": "object"
+      },
+      "RetimeWord": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "kind": {
+            "const": "retime_word",
+            "default": "retime_word",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "start",
+          "end"
+        ],
+        "title": "RetimeWord",
+        "type": "object"
+      },
+      "Segment": {
+        "properties": {
+          "confidence": {
+            "default": 1.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "status": {
+            "default": "ok",
+            "enum": [
+              "ok",
+              "flagged",
+              "fallback"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "style_id": {
+            "default": "default",
+            "title": "Style Id",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/Word"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "words"
+        ],
+        "title": "Segment",
+        "type": "object"
+      },
+      "SetStyle": {
+        "properties": {
+          "kind": {
+            "const": "set_style",
+            "default": "set_style",
+            "title": "Kind",
+            "type": "string"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "style_id": {
+            "title": "Style Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "style_id"
+        ],
+        "title": "SetStyle",
+        "type": "object"
+      },
+      "SplitSegment": {
+        "description": "Split `segment_id` so that `before_word_id` starts the new segment.",
+        "properties": {
+          "before_word_id": {
+            "title": "Before Word Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "split_segment",
+            "default": "split_segment",
+            "title": "Kind",
+            "type": "string"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "before_word_id"
+        ],
+        "title": "SplitSegment",
+        "type": "object"
+      },
+      "Style": {
+        "properties": {
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "color": {
+            "default": "#FFFFFF",
+            "title": "Color",
+            "type": "string"
+          },
+          "font": {
+            "default": "Inter",
+            "title": "Font",
+            "type": "string"
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight"
+          },
+          "outline": {
+            "default": "#000000",
+            "title": "Outline",
+            "type": "string"
+          },
+          "position": {
+            "default": "bottom",
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "title": "Position",
+            "type": "string"
+          },
+          "size": {
+            "default": 64,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "title": "Style",
+        "type": "object"
+      },
+      "TimeRange": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "TimeRange",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Video": {
+        "properties": {
+          "duration_s": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "duration_s"
+        ],
+        "title": "Video",
+        "type": "object"
+      },
+      "Word": {
+        "properties": {
+          "conf": {
+            "default": 1.0,
+            "title": "Conf",
+            "type": "number"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "start",
+          "end"
+        ],
+        "title": "Word",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ClipForge",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/projects": {
+      "post": {
+        "operationId": "upload_projects_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_projects_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Upload Projects Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload"
+      }
+    },
+    "/projects/{project_id}": {
+      "delete": {
+        "operationId": "delete_project_projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Project"
+      },
+      "get": {
+        "operationId": "get_project_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Project"
+      }
+    },
+    "/projects/{project_id}/captions": {
+      "patch": {
+        "operationId": "patch_captions_projects__project_id__captions_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Caption"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Captions"
+      }
+    },
+    "/projects/{project_id}/clips": {
+      "get": {
+        "operationId": "get_clips_projects__project_id__clips_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Clip"
+                  },
+                  "title": "Response Get Clips Projects  Project Id  Clips Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Clips"
+      }
+    },
+    "/projects/{project_id}/export": {
+      "get": {
+        "operationId": "export_projects__project_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "enum": [
+                "srt",
+                "vtt",
+                "mp4"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expires",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Expires",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sig",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Sig",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export"
+      }
+    },
+    "/projects/{project_id}/render": {
+      "post": {
+        "operationId": "render_projects__project_id__render_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Render"
+      }
+    }
+  }
+}

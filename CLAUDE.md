@@ -51,6 +51,8 @@ Update when the Makefile changes. Most commands exist only after the phase that 
 - Integration tests: `uv run pytest -m integration`
 - Lint + types: `uv run ruff check . && uv run pyright`; `npx biome check`
 - Format: `uv run ruff format .`; `npx biome format --write`
+- API schema + client: `uv run python scripts/export_openapi.py` (in `backend/`), then `npm run gen:api` (in `frontend/`)
+- Frontend checks: `npm run check` (biome, tsc, vitest)
 - Eval: `uv run python -m evals.run_asr` (writes to `docs/eval-reports/`)
 - Migrations: `uv run alembic upgrade head`
 
