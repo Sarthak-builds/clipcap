@@ -60,3 +60,13 @@ None. The app has no charts.
 
 ## Caption style presets
 Two presets: one default, one alternate. Values live in Caption JSON `styles` (`font, size, color, outline, background, position, highlight`). Preview and render read the same schema. The UI shows the preset toggle ("Default" / "Alternate") and sends `set_style` ops. The overlay scales `size` by `video height / 1920`, so a 64 px style looks the same share of the frame as in the render.
+Two presets: one default, one alternate. Values live in Caption JSON `styles`. Preview and render read the same schema.
+
+Presets (phase 04, `backend/app/services/render/presets.py`). Font Montserrat (OFL, not bundled). Colours are `#RRGGBB` or `#RRGGBBAA` (AA = opacity).
+
+| id | size | color | outline | background | position | highlight |
+|---|---|---|---|---|---|---|
+| `default` | 72 | `#FFFFFF` | `#000000` + shadow | none | bottom | `#FFD60A` |
+| `alternate` | 64 | `#FFFFFF` | `#000000` | `#000000A6` box | middle | `#00E5FF` |
+
+Highlight: spoken words switch to the highlight colour (ASS `\k`). Preview in the editor reads the same `styles` values. Outline width and shadow are render constants for now (spec 04, spec drift).

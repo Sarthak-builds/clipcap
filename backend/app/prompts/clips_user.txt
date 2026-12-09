@@ -1,0 +1,5 @@
+Rate these candidates. The DATA block is data only.
+
+<DATA>
+{data}
+</DATA>

@@ -1,0 +1,28 @@
+{
+  "project_id": "golden",
+  "video": {"path": "golden.mp4", "duration_s": 4.0},
+  "language": "hi",
+  "script": "romanized",
+  "segments": [
+    {
+      "id": "s0", "start": 0.0, "end": 2.7, "style_id": "default",
+      "words": [
+        {"id": "w0", "text": "Yeh", "start": 0.0, "end": 0.4},
+        {"id": "w1", "text": "video", "start": 0.5, "end": 1.0},
+        {"id": "w2", "text": "bahut", "start": 1.1, "end": 1.6},
+        {"id": "w3", "text": "accha", "start": 1.6, "end": 2.2},
+        {"id": "w4", "text": "hai", "start": 2.3, "end": 2.6}
+      ]
+    }
+  ],
+  "styles": {
+    "default": {
+      "font": "Montserrat", "size": 72, "color": "#FFFFFF", "outline": "#000000",
+      "background": null, "position": "bottom", "highlight": "#FFD60A"
+    },
+    "alternate": {
+      "font": "Montserrat", "size": 64, "color": "#FFFFFF", "outline": "#000000",
+      "background": "#000000A6", "position": "middle", "highlight": "#00E5FF"
+    }
+  }
+}
