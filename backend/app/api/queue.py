@@ -4,20 +4,31 @@ from collections.abc import Callable
 from typing import Protocol
 
 WORKER_JOB = "app.api.worker.run_project_job"
+RENDER_JOB = "app.api.worker.run_render_job"
 
 
 class JobQueue(Protocol):
     def enqueue(self, project_id: str) -> None: ...
 
+    def enqueue_render(self, project_id: str) -> None: ...
+
 
 class InlineQueue:
     """Runs the job at once, in process. For tests and local dev without Redis."""
 
-    def __init__(self, run: Callable[[str], object]) -> None:
+    def __init__(
+        self, run: Callable[[str], object], run_render: Callable[[str], object] | None = None
+    ) -> None:
         self._run = run
+        self._run_render = run_render
 
     def enqueue(self, project_id: str) -> None:
         self._run(project_id)
+
+    def enqueue_render(self, project_id: str) -> None:
+        if self._run_render is None:
+            raise RuntimeError("render job is not configured")
+        self._run_render(project_id)
 
 
 class RqLike(Protocol):
@@ -40,3 +51,6 @@ class RqQueue:
 
     def enqueue(self, project_id: str) -> None:
         self._queue.enqueue(WORKER_JOB, project_id, job_timeout=3600)
+
+    def enqueue_render(self, project_id: str) -> None:
+        self._queue.enqueue(RENDER_JOB, project_id, job_timeout=3600)

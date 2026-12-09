@@ -9,7 +9,8 @@ from functools import cache
 from importlib import resources
 
 from app.adapters.llm.base import Llm
-from app.domain.caption import Caption, GlossaryEntry, Script, Segment
+from app.domain.caption import Caption, GlossaryEntry, Script, Segment, Video, from_transcript
+from app.domain.transcript import Transcript
 from app.domain.verifier import verify
 
 MAX_ATTEMPTS = 2  # first try + one retry
@@ -76,3 +77,34 @@ def cleanup_segment_counted(
 def cleanup_caption(caption: Caption, llm: Llm) -> Caption:
     segments = [cleanup_segment(s, caption.script, caption.glossary, llm) for s in caption.segments]
     return caption.model_copy(update={"segments": segments})
+
+
+class LlmCleaner:
+    """Pipeline `Cleaner` adapter: runs verifier-gated cleanup on a raw Transcript.
+
+    Only word text can change. Timing, confidence and language stay from the raw ASR.
+    """
+
+    def __init__(self, llm: Llm, script: Script = "romanized") -> None:
+        self._llm = llm
+        self._script: Script = script
+
+    def clean(self, transcript: Transcript) -> Transcript:
+        end = max((s.end for s in transcript.segments), default=1.0)
+        # The Video is a stand-in: cleanup never reads it, but Caption requires one.
+        caption = from_transcript(
+            transcript, "cleanup", Video(path="", duration_s=end), self._script
+        )
+        cleaned = cleanup_caption(caption, self._llm)
+        segments = [
+            ts.model_copy(
+                update={
+                    "words": [
+                        tw.model_copy(update={"text": cw.text})
+                        for tw, cw in zip(ts.words, cs.words, strict=True)
+                    ]
+                }
+            )
+            for ts, cs in zip(transcript.segments, cleaned.segments, strict=True)
+        ]
+        return transcript.model_copy(update={"segments": segments})

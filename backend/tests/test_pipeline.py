@@ -2,6 +2,7 @@ import io
 from pathlib import Path
 
 from app.adapters.transcriber.base import FakeTranscriber, Transcriber
+from app.adapters.transcriber.groq import GroqTranscriber
 from app.domain.transcript import Transcript
 from app.services.pipeline import PipelineDeps, run_pipeline
 from app.store.base import ProjectRecord, Store
@@ -124,3 +125,27 @@ def test_pipeline_marks_failed_when_attempts_exhausted(tmp_path: Path) -> None:
     assert project.error is not None
     assert "asr down" in project.error
     assert store.get_caption(PID) is None
+
+
+class NoHttp:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def post_file(self, url: str, **kw: object) -> dict[str, object]:
+        self.calls += 1
+        raise AssertionError("no audio may leave the machine")
+
+
+def test_pipeline_fails_without_retry_when_hosted_asr_not_opted_in(tmp_path: Path) -> None:
+    store, media = _setup(tmp_path)
+    http = NoHttp()
+    asr = GroqTranscriber(http=http, api_key="k", model_id="m", opted_in=False)  # type: ignore[arg-type]  # noqa: S106
+    sleeps: list[float] = []
+
+    assert run_pipeline(PID, _deps(store, media, asr, FakeMediaTool(), sleeps)) == "failed"
+
+    assert sleeps == []
+    assert http.calls == 0
+    step = store.get_step(PID, "transcribe")
+    assert step is not None and step.attempts == 1
+    assert "third party" in (step.error or "")

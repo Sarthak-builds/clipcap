@@ -3,7 +3,8 @@ import json
 from app.adapters.llm import FakeLlm
 from app.domain.caption import Caption, GlossaryEntry, Segment, Video, Word
 from app.domain.verifier import verify
-from app.services.cleanup import cleanup_caption, cleanup_segment
+from app.services.cleanup import LlmCleaner, cleanup_caption, cleanup_segment
+from tests.fakes import make_transcript
 
 
 def _seg(texts: list[str], sid: str = "s0", off: float = 0.0) -> Segment:
@@ -93,3 +94,25 @@ def test_cleanup_caption_when_run_updates_each_segment() -> None:
     llm = FakeLlm([_reply(["A", "B"]), _reply(["C"])])
     out = cleanup_caption(cap, llm)
     assert [s.text for s in out.segments] == ["A B", "C"]
+
+
+def test_llm_cleaner_keeps_timing_and_fixes_text_when_verifier_accepts() -> None:
+    raw = make_transcript()
+    llm = FakeLlm([json.dumps(["Namaste", "dosto"])])
+
+    cleaned = LlmCleaner(llm).clean(raw)
+
+    assert [w.text for w in cleaned.segments[0].words] == ["Namaste", "dosto"]
+    assert [(w.start, w.end) for w in cleaned.segments[0].words] == [
+        (w.start, w.end) for w in raw.segments[0].words
+    ]
+    assert len(llm.calls) == 1
+
+
+def test_llm_cleaner_keeps_raw_text_when_reply_is_invalid() -> None:
+    raw = make_transcript()
+    llm = FakeLlm(["not json", "still not json"])
+
+    cleaned = LlmCleaner(llm).clean(raw)
+
+    assert cleaned == raw

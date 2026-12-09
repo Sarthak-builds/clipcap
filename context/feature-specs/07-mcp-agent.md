@@ -16,7 +16,7 @@ Let a user edit captions by chat. The editing agent calls MCP tools. Write tools
 
 ## Scope
 In: 9 MCP tools, DiffStore, ApprovalGate (in-memory), agent graph, `POST /projects/{id}/chat`, `POST /projects/{id}/diffs/{diff_id}/approve|reject`, optional extras `mcp` and `agent`.
-Out: Langfuse adapter (09), failure-mode suite of 40 cases (08), frontend chat box (06), persistent diff store, stdio/HTTP transport hardening, auth.
+Out: Langfuse adapter (09), failure-mode suite of 40 cases (08), frontend chat box (06), persistent diff store (done in 05b), stdio/HTTP transport hardening, auth.
 
 ## Tools (exactly 9)
 Read (result carries `_data_notice`): `get_captions(start,end)`, `find_low_confidence(threshold)`, `search_words(query,lang?)`, `list_clips()`.

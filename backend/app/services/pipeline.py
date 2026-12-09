@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app.adapters.media import MediaTool
-from app.adapters.transcriber.base import Transcriber
+from app.adapters.transcriber.base import HostedAsrNotEnabledError, Transcriber
 from app.domain.caption import Caption, Video, from_transcript
 from app.domain.segmentation import Limits, segment
 from app.domain.transcript import Transcript
@@ -31,6 +31,14 @@ class Cleaner(Protocol):
     def clean(self, transcript: Transcript) -> Transcript: ...
 
 
+class QualityStep(Protocol):
+    """Optional quality loop (spec 08). It replaces cleanup and builds the Caption itself."""
+
+    def build(
+        self, transcript: Transcript, wav: Path, rec: ProjectRecord, video: Video
+    ) -> Caption: ...
+
+
 @dataclass(frozen=True)
 class PipelineDeps:
     store: Store
@@ -38,6 +46,7 @@ class PipelineDeps:
     media_tool: MediaTool
     transcriber: Transcriber
     cleaner: Cleaner | None = None
+    quality: QualityStep | None = None
     max_attempts: int = 3
     backoff_base_s: float = 1.0
     sleep: Callable[[float], None] = time.sleep
@@ -65,13 +74,14 @@ def _transcribe(pid: str, d: PipelineDeps, rec: ProjectRecord) -> None:
 
 
 def _cleanup(pid: str, d: PipelineDeps) -> None:
-    if d.cleaner is None:
+    # The quality loop cleans on its own, so the plain cleanup step is skipped.
+    if d.cleaner is None or d.quality is not None:
         return
     raw = Transcript.model_validate_json(_need(d.store.get_artifact(pid, "transcript"), "ASR"))
     d.store.put_artifact(pid, "transcript_clean", d.cleaner.clean(raw).model_dump_json())
 
 
-def _build_caption(pid: str, d: PipelineDeps) -> None:
+def _build_caption(pid: str, d: PipelineDeps, rec: ProjectRecord) -> None:
     if d.store.get_caption(pid) is not None:
         return  # Saved before a crash. Revision 0 must not be written twice.
     text = d.store.get_artifact(pid, "transcript_clean") or d.store.get_artifact(pid, "transcript")
@@ -79,7 +89,12 @@ def _build_caption(pid: str, d: PipelineDeps) -> None:
     upload = d.media.upload_path(pid)
     duration = float(_need(d.store.get_artifact(pid, "duration_s"), "duration"))
     video = Video(path=upload.name if upload else "", duration_s=duration)
-    d.store.save_caption(pid, from_transcript(transcript, pid, video), expected_revision=None)
+    if d.quality is not None:
+        wav = Path(_need(d.store.get_artifact(pid, "audio_path"), "audio"))
+        caption = d.quality.build(transcript, wav, rec, video)
+    else:
+        caption = from_transcript(transcript, pid, video)
+    d.store.save_caption(pid, caption, expected_revision=None)
 
 
 def _segment(pid: str, d: PipelineDeps) -> None:
@@ -99,7 +114,7 @@ def _run_step(name: str, pid: str, d: PipelineDeps, rec: ProjectRecord) -> None:
         case "cleanup":
             _cleanup(pid, d)
         case "build_caption":
-            _build_caption(pid, d)
+            _build_caption(pid, d, rec)
         case "segment":
             _segment(pid, d)
         case _:
@@ -113,6 +128,13 @@ def _attempt_loop(name: str, pid: str, d: PipelineDeps, rec: ProjectRecord) -> s
         d.store.set_step(pid, StepState(step=name, status="running", attempts=attempt))
         try:
             _run_step(name, pid, d, rec)
+        except HostedAsrNotEnabledError as exc:
+            # Not a transient fault: retrying cannot add the opt-in (ADR 0004).
+            error = f"{type(exc).__name__}: {exc}"[:_MAX_ERROR_CHARS]
+            d.store.set_step(
+                pid, StepState(step=name, status="failed", attempts=attempt, error=error)
+            )
+            return error
         except Exception as exc:  # noqa: BLE001  # steps call arbitrary adapters
             error = f"{type(exc).__name__}: {exc}"[:_MAX_ERROR_CHARS]
             log.warning("step failed", extra={"project_id": pid, "step": name, "attempt": attempt})
