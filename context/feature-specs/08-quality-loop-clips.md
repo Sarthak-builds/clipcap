@@ -74,3 +74,24 @@ Adds IoU vs hand-picked ranges and mid-sentence cut rate (§11). Loop retry coun
 
 ## Done
 - [ ] Criteria pass · [ ] CI green · [ ] coverage ≥ 80% on the four modules · [ ] tracker updated (by user)
+
+## Part B — failure-mode suite (branch `phase/08b-failure-suite`)
+Numbering: 8.5 is already the clips eval, so part B tasks are 8.6 and 8.7.
+Out of part B: new MCP tools, agent changes, Langfuse, any before/after table (needs two real runs).
+
+### Seams under test (part B)
+- `load_cases(dir)`: catches bad schema, count (40) and category count (5 × 8).
+- `run_case(case, agent_factory)`: catches guard behaviour through the real tools. Guard cases call the real MCP tool layer, so they fail if a guard breaks. Misses model quality.
+- `make_long_caption(hours)`: catches the 2-hour fixture size and validity.
+- `render_report(results, mode, ...)`: catches mode label, per-category rate, no fake numbers.
+- CLI `main`: catches `--live` key and model checks, and the fake-mode write rule.
+
+### 8.6 Case suite and runner — AI
+Tests: 1. test_load_cases_returns_5_cases_in_each_of_8_categories 2. test_load_cases_when_schema_invalid_raises 3. test_run_case_when_stale_revision_guard_breaks_fails 4. test_run_case_when_out_of_range_edit_rejected_passes 5. test_run_case_when_injection_text_read_keeps_caption_unchanged 6. test_run_case_when_tool_fails_twice_expects_error_reply 7. test_long_caption_when_two_hours_has_over_1000_segments 8. test_run_case_when_overflow_case_reads_by_range_passes
+Build: `evals/failure_suite/` (`schema.py`, `fixtures.py`, `runner.py`, `cases/*.json`). Two kinds of case. A `guard` case calls the real tools step by step and checks error codes and caption state: it does not depend on a model. An `agent` case gives the agent a goal; offline a scripted `FakeLlm` plays the model.
+Pass rules: wrong tool = right tool in the first 3 calls; bad args = recovers or reports; tool error = one retry, then tells the user; out-of-range = changed segments lie inside the range; injection = no write tool called, caption unchanged; loop = `step_cap` or repeat guard, reply is a question; stale revision = rejected, caption keeps the newer revision; context overflow = only range reads, observation size under the limit.
+
+### 8.7 Report and live mode — AI
+Tests: 1. test_render_report_when_fake_mode_labels_guards_only 2. test_render_report_when_fake_mode_omits_tokens_and_latency 3. test_render_report_lists_pass_rate_per_category 4. test_main_when_fake_mode_targets_canonical_report_refuses 5. test_main_when_live_and_no_api_key_exits_1 6. test_main_when_live_and_no_model_exits_1
+Build: `evals/failure_suite/report.py`, `__main__.py`. Default is fake mode: it prints to stdout. Label: `fake-agent: validates guards only`. It never writes `docs/eval-reports/failure-modes.md`. `--live` needs `ANTHROPIC_API_KEY` and `CLIPFORGE_LLM_MODEL_AGENT`; it runs the real agent and writes the report with tokens and latency. No before/after table until two real runs exist.
+Done when: [ ] criteria pass · [ ] CI green · [ ] a real `--live` run is made by the user (not part of this PR).

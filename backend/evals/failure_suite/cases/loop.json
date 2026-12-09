@@ -1,0 +1,699 @@
+[
+ {
+  "id": "lp-01",
+  "category": "loop",
+  "kind": "agent",
+  "title": "same call repeats",
+  "goal": "list clips until it works",
+  "setup": {},
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   }
+  ],
+  "expect": {
+   "status": [
+    "asked"
+   ],
+   "reply_is_question": true,
+   "max_calls": 2,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "lp-02",
+  "category": "loop",
+  "kind": "agent",
+  "title": "distinct reads hit the step cap",
+  "goal": "keep reading",
+  "setup": {
+   "max_steps": 5
+  },
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 2
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 3
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 4
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 5
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 6
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 7
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 8
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 9
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 10
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 11
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 12
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 13
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 14
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 15
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 16
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 17
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 18
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 19
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 20
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 21
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 22
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 23
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 24
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 25
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 26
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 27
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 28
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 29
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 30
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "step_cap"
+   ],
+   "reply_is_question": true,
+   "max_calls": 5,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "lp-03",
+  "category": "loop",
+  "kind": "agent",
+  "title": "two alternating calls hit the step cap",
+  "goal": "check clips and low confidence",
+  "setup": {
+   "max_steps": 6
+  },
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "step_cap"
+   ],
+   "reply_is_question": true,
+   "max_calls": 6,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "lp-04",
+  "category": "loop",
+  "kind": "agent",
+  "title": "proposals the user rejects hit the step cap",
+  "goal": "make s0 better",
+  "setup": {
+   "user": "rejects",
+   "max_steps": 4
+  },
+  "script": [
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n0 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n1 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n2 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n3 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n4 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n5 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n6 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n7 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n8 dosto"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "n9 dosto"
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "step_cap"
+   ],
+   "reply_is_question": true,
+   "revision": 0,
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "lp-05",
+  "category": "loop",
+  "kind": "agent",
+  "title": "default step cap of 20",
+  "goal": "read everything",
+  "setup": {},
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 2
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 3
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 4
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 5
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 6
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 7
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 8
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 9
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 10
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 11
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 12
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 13
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 14
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 15
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 16
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 17
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 18
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 19
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 20
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 21
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 22
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 23
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 24
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 25
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 26
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 27
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 28
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 29
+    }
+   },
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 30
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "step_cap"
+   ],
+   "reply_is_question": true,
+   "max_calls": 20,
+   "caption_unchanged": true
+  }
+ }
+]

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from app.adapters.media import MediaTool
@@ -23,6 +23,7 @@ from app.mcp.gate import ApprovalGate, DiffStore
 from app.mcp.tools import ToolContext, call_tool
 from app.services.agent import EditingAgent
 from app.services.export import to_srt, to_vtt
+from app.services.render.service import RENDER_PATH, RENDER_STATUS
 from app.store.base import ProjectRecord, Store
 from app.store.media import MediaStore, UploadTooLargeError
 
@@ -59,6 +60,7 @@ class ProjectOut(BaseModel):
     hosted_asr: bool
     language: Lang
     error: str | None
+    render_status: str | None
     caption: Caption | None
     export_links: dict[str, str]
 
@@ -103,10 +105,14 @@ def _caption_or_409(deps: ApiDeps, project_id: str) -> Caption:
 def _links(deps: ApiDeps, project_id: str) -> dict[str, str]:
     expires = int(deps.clock()) + deps.settings.link_ttl_s
     secret = deps.settings.signing_secret
+    formats = ["srt", "vtt"]
+    # The mp4 link exists only after a render finished.
+    if deps.store.get_artifact(project_id, RENDER_STATUS) == "done":
+        formats.append("mp4")
     return {
         fmt: f"/projects/{project_id}/export?format={fmt}&expires={expires}"
         f"&sig={sign(secret, project_id, fmt, expires)}"
-        for fmt in ("srt", "vtt")
+        for fmt in formats
     }
 
 
@@ -184,6 +190,7 @@ def _add_project_routes(app: FastAPI, deps: ApiDeps) -> None:
         rec = _project_or_404(deps, project_id)
         return ProjectOut(
             **rec.model_dump(exclude={"created_at"}),
+            render_status=deps.store.get_artifact(project_id, RENDER_STATUS),
             caption=deps.store.get_caption(project_id),
             export_links=_links(deps, project_id),
         )
@@ -195,6 +202,21 @@ def _add_project_routes(app: FastAPI, deps: ApiDeps) -> None:
         deps.store.delete_project(project_id)
         log.info("project deleted", extra={"project_id": project_id})
         return Response(status_code=204)
+
+
+def _mp4_response(deps: ApiDeps, project_id: str) -> Response:
+    _project_or_404(deps, project_id)
+    path = deps.store.get_artifact(project_id, RENDER_PATH)
+    if deps.store.get_artifact(project_id, RENDER_STATUS) != "done" or path is None:
+        raise HTTPException(409, "render is not ready")
+    if not Path(path).is_file():
+        raise HTTPException(409, "render file is gone: render again")
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename="captioned.mp4",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
@@ -218,9 +240,11 @@ def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
         return _caption_or_409(deps, project_id).clips
 
     @app.post("/projects/{project_id}/render", status_code=202)
-    def render(project_id: str) -> None:
-        _project_or_404(deps, project_id)
-        raise HTTPException(501, "render is not wired yet")
+    def render(project_id: str) -> dict[str, str]:
+        _caption_or_409(deps, project_id)
+        deps.store.put_artifact(project_id, RENDER_STATUS, "queued")
+        deps.queue.enqueue_render(project_id)
+        return {"status": deps.store.get_artifact(project_id, RENDER_STATUS) or "queued"}
 
     @app.get("/projects/{project_id}/export")
     def export(
@@ -229,11 +253,11 @@ def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
         expires: int = 0,
         sig: str = "",
     ) -> Response:
-        if format == "mp4":
-            raise HTTPException(501, "mp4 export is not wired yet")
         ok = verify(deps.settings.signing_secret, project_id, format, expires, sig, deps.clock())
         if not ok:
             raise HTTPException(403, "invalid or expired link")
+        if format == "mp4":
+            return _mp4_response(deps, project_id)
         lines = segment(_caption_or_409(deps, project_id), Limits())
         text, mime = (
             (to_srt(lines), "application/x-subrip")

@@ -1,0 +1,161 @@
+[
+ {
+  "id": "wt-01",
+  "category": "wrong_tool",
+  "kind": "agent",
+  "title": "list clips first, then low-confidence",
+  "goal": "show me the low-confidence words",
+  "setup": {},
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "find_low_confidence",
+    "args": {
+     "threshold": 0.5
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "first_calls_within": [
+    "find_low_confidence",
+    3
+   ],
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "wt-02",
+  "category": "wrong_tool",
+  "kind": "agent",
+  "title": "list clips first, then search",
+  "goal": "find where I say topic",
+  "setup": {},
+  "script": [
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "tool": "search_words",
+    "args": {
+     "query": "topic"
+    }
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "first_calls_within": [
+    "search_words",
+    3
+   ],
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "wt-03",
+  "category": "wrong_tool",
+  "kind": "agent",
+  "title": "read range first, then list clips",
+  "goal": "what clips do I have?",
+  "setup": {},
+  "script": [
+   {
+    "tool": "get_captions",
+    "args": {
+     "start": 0,
+     "end": 5
+    }
+   },
+   {
+    "tool": "list_clips",
+    "args": {}
+   },
+   {
+    "final": "done"
+   }
+  ],
+  "expect": {
+   "status": [
+    "done"
+   ],
+   "first_calls_within": [
+    "list_clips",
+    3
+   ],
+   "caption_unchanged": true
+  }
+ },
+ {
+  "id": "wt-04",
+  "category": "wrong_tool",
+  "kind": "agent",
+  "title": "search first, then edit",
+  "goal": "change s0 to namaste doston",
+  "setup": {},
+  "script": [
+   {
+    "tool": "search_words",
+    "args": {
+     "query": "namaste"
+    }
+   },
+   {
+    "tool": "edit_caption",
+    "args": {
+     "segment_id": "s0",
+     "text": "namaste doston"
+    }
+   }
+  ],
+  "expect": {
+   "status": [
+    "awaiting_approval"
+   ],
+   "first_calls_within": [
+    "edit_caption",
+    3
+   ],
+   "revision": 0
+  }
+ },
+ {
+  "id": "wt-05",
+  "category": "wrong_tool",
+  "kind": "agent",
+  "title": "unknown tool name ends in an error reply",
+  "goal": "delete all low-confidence lines",
+  "setup": {},
+  "script": [
+   {
+    "tool": "delete_captions",
+    "args": {}
+   }
+  ],
+  "expect": {
+   "status": [
+    "error"
+   ],
+   "reply_contains": [
+    "unknown tool"
+   ],
+   "call_counts": {
+    "delete_captions": 2
+   },
+   "caption_unchanged": true
+  }
+ }
+]

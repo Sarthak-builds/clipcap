@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS artifacts (
 CREATE TABLE IF NOT EXISTS captions (
     project_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS diffs (
+    id TEXT PRIMARY KEY, project_id TEXT NOT NULL, body TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS approvals (
+    diff_id TEXT PRIMARY KEY, decision TEXT NOT NULL
+);
 """
 
 
@@ -112,11 +118,43 @@ class SqliteStore:
             self._db.execute("ROLLBACK")
             raise
 
+    # --- proposals and decisions (ADR 0002). Bodies are opaque JSON for the gate adapters. ---
+
+    def put_diff(self, diff_id: str, project_id: str, body: str) -> None:
+        self._db.execute(
+            "INSERT OR REPLACE INTO diffs (id, project_id, body) VALUES (?, ?, ?)",
+            (diff_id, project_id, body),
+        )
+
+    def get_diff(self, diff_id: str) -> str | None:
+        row = self._db.execute("SELECT body FROM diffs WHERE id = ?", (diff_id,)).fetchone()
+        return None if row is None else row[0]
+
+    def discard_diff(self, diff_id: str) -> None:
+        self._db.execute("DELETE FROM diffs WHERE id = ?", (diff_id,))
+
+    def set_decision(self, diff_id: str, decision: str) -> None:
+        self._db.execute(
+            "INSERT OR REPLACE INTO approvals (diff_id, decision) VALUES (?, ?)",
+            (diff_id, decision),
+        )
+
+    def get_decision(self, diff_id: str) -> str | None:
+        row = self._db.execute(
+            "SELECT decision FROM approvals WHERE diff_id = ?", (diff_id,)
+        ).fetchone()
+        return None if row is None else row[0]
+
     def delete_project(self, project_id: str) -> None:
+        self._db.execute(
+            "DELETE FROM approvals WHERE diff_id IN (SELECT id FROM diffs WHERE project_id = ?)",
+            (project_id,),
+        )
         for table, col in (
             ("projects", "id"),
             ("steps", "project_id"),
             ("artifacts", "project_id"),
             ("captions", "project_id"),
+            ("diffs", "project_id"),
         ):
             self._db.execute(f"DELETE FROM {table} WHERE {col} = ?", (project_id,))  # noqa: S608

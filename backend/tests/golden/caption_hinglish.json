@@ -18,11 +18,13 @@
   "styles": {
     "default": {
       "font": "Montserrat", "size": 72, "color": "#FFFFFF", "outline": "#000000",
-      "background": null, "position": "bottom", "highlight": "#FFD60A"
+      "background": null, "position": "bottom", "highlight": "#FFD60A",
+      "outline_width": 5, "shadow": 2
     },
     "alternate": {
       "font": "Montserrat", "size": 64, "color": "#FFFFFF", "outline": "#000000",
-      "background": "#000000A6", "position": "middle", "highlight": "#00E5FF"
+      "background": "#000000A6", "position": "middle", "highlight": "#00E5FF",
+      "outline_width": 14, "shadow": 0
     }
   }
 }

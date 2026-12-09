@@ -72,6 +72,9 @@ class Style(_Frozen):
     background: str | None = None
     position: Literal["top", "middle", "bottom"] = "bottom"
     highlight: str | None = None
+    # With a background box, `outline_width` is the padding of the box (ASS BorderStyle 3).
+    outline_width: int = Field(default=4, ge=0)
+    shadow: int = Field(default=0, ge=0)
 
 
 class Clip(_Frozen):

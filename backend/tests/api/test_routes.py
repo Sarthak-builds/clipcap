@@ -7,12 +7,14 @@ from fastapi.testclient import TestClient
 from app.adapters.transcriber.base import FakeTranscriber
 from app.api.queue import InlineQueue
 from app.api.routes import ApiDeps, create_app
-from app.api.security import RateLimiter
+from app.api.security import RateLimiter, sign
 from app.config import Settings
 from app.services.pipeline import PipelineDeps, run_pipeline
+from app.services.render.service import AssRenderService, run_render
+from app.store.base import ProjectRecord
 from app.store.media import LocalMediaStore
 from app.store.memory import InMemoryStore
-from tests.fakes import FakeMediaTool, make_transcript
+from tests.fakes import FakeBurner, FakeMediaTool, make_transcript
 
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 32
 
@@ -37,7 +39,12 @@ class Env:
             transcriber=FakeTranscriber(make_transcript()),
             sleep=lambda _s: None,
         )
-        self.queue = InlineQueue(lambda pid: run_pipeline(pid, pipe))
+        self.burner = FakeBurner()
+        renderer = AssRenderService(self.store, self.media, self.burner, tmp_path / "fonts")
+        self.queue = InlineQueue(
+            lambda pid: run_pipeline(pid, pipe),
+            lambda pid: run_render(pid, renderer, self.store),
+        )
         self.limiter = RateLimiter(limit=1000, clock=lambda: 0.0)
         self.client = self.make_client()
 
@@ -172,9 +179,27 @@ def test_clips_returns_list_when_project_ready(env: Env) -> None:
     assert env.client.get(f"/projects/{pid}/clips").json() == []
 
 
-def test_render_returns_501_when_not_wired(env: Env) -> None:
+def test_render_returns_202_and_runs_job_when_caption_ready(env: Env) -> None:
     pid = _pid(env)
-    assert env.client.post(f"/projects/{pid}/render").status_code == 501
+
+    r = env.client.post(f"/projects/{pid}/render")
+
+    assert r.status_code == 202
+    assert r.json() == {"status": "done"}
+    assert len(env.burner.calls) == 1
+
+
+def test_render_returns_409_when_no_caption(env: Env) -> None:
+    pid = _pid(env)
+    env.store.delete_project(pid)
+    env.store.create_project(ProjectRecord(id=pid, filename="a.mp4", created_at=0.0))
+
+    assert env.client.post(f"/projects/{pid}/render").status_code == 409
+    assert env.burner.calls == []
+
+
+def test_render_returns_404_when_project_unknown(env: Env) -> None:
+    assert env.client.post("/projects/nope/render").status_code == 404
 
 
 def _link(env: Env, pid: str, fmt: str) -> str:
@@ -221,9 +246,55 @@ def test_export_returns_403_when_link_used_for_other_format(env: Env) -> None:
     assert env.client.get(url).status_code == 403
 
 
-def test_export_returns_501_when_format_mp4(env: Env) -> None:
+def test_project_has_no_mp4_link_when_not_rendered(env: Env) -> None:
     pid = _pid(env)
-    assert env.client.get(f"/projects/{pid}/export?format=mp4").status_code == 501
+    got = env.client.get(f"/projects/{pid}").json()
+    assert "mp4" not in got["export_links"]
+    assert got["render_status"] is None
+
+
+def test_export_mp4_returns_file_when_signature_valid(env: Env) -> None:
+    pid = _pid(env)
+    env.client.post(f"/projects/{pid}/render")
+
+    r = env.client.get(_link(env, pid, "mp4"))
+
+    assert r.status_code == 200
+    assert r.content == b"mp4"
+    assert r.headers["content-type"] == "video/mp4"
+    assert env.client.get(f"/projects/{pid}").json()["render_status"] == "done"
+
+
+def test_export_mp4_returns_403_when_signature_bad(env: Env) -> None:
+    pid = _pid(env)
+    env.client.post(f"/projects/{pid}/render")
+    url = _link(env, pid, "mp4")
+
+    assert env.client.get(url[:-1] + ("0" if url[-1] != "0" else "1")).status_code == 403
+    assert env.client.get(f"/projects/{pid}/export?format=mp4").status_code == 403
+
+
+def test_export_mp4_returns_409_when_render_not_done(env: Env) -> None:
+    pid = _pid(env)
+    srt = parse_qs(urlparse(_link(env, pid, "srt")).query)
+    expires = srt["expires"][0]
+    sig = sign("k", pid, "mp4", int(expires))
+
+    r = env.client.get(f"/projects/{pid}/export?format=mp4&expires={expires}&sig={sig}")
+
+    assert r.status_code == 409
+
+
+def test_render_status_failed_when_burner_raises(env: Env) -> None:
+    pid = _pid(env)
+    env.burner.fail = True
+
+    r = env.client.post(f"/projects/{pid}/render")
+
+    assert r.json() == {"status": "failed"}
+    got = env.client.get(f"/projects/{pid}").json()
+    assert got["render_status"] == "failed"
+    assert "mp4" not in got["export_links"]
 
 
 def test_delete_removes_upload_and_data_when_requested(env: Env) -> None:

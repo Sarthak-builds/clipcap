@@ -8,6 +8,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field
 
 _MB = 1024 * 1024
+_TRUE = {"1", "true", "yes", "on"}
 
 
 class Settings(BaseModel):
@@ -28,6 +29,18 @@ class Settings(BaseModel):
     # USD per million tokens, from config. None = cost is not computed.
     price_in_per_mtok: float | None = None
     price_out_per_mtok: float | None = None
+    # Fonts for burn-in (libass `fontsdir`). None means `<data_dir>/fonts`.
+    fonts_dir: Path | None = None
+    # Optional pipeline steps. Off by default: they call a paid LLM.
+    cleanup_enabled: bool = False
+    quality_loop_enabled: bool = False
+    # Token caps per run (cost cap). The agent cap is per chat message, the cleanup cap per job.
+    agent_token_cap: int = 50_000
+    cleanup_token_cap: int = 200_000
+
+    @property
+    def resolved_fonts_dir(self) -> Path:
+        return self.fonts_dir or self.data_dir / "fonts"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Self:
@@ -59,4 +72,13 @@ class Settings(BaseModel):
             values["price_in_per_mtok"] = float(v)
         if (v := get("PRICE_OUT_PER_MTOK")) is not None:
             values["price_out_per_mtok"] = float(v)
+        if (v := get("FONTS_DIR")) is not None:
+            values["fonts_dir"] = Path(v)
+        for name, key in (("CLEANUP", "cleanup_enabled"), ("QUALITY_LOOP", "quality_loop_enabled")):
+            if (v := get(name)) is not None:
+                values[key] = v.strip().lower() in _TRUE
+        if (v := get("AGENT_TOKEN_CAP")) is not None:
+            values["agent_token_cap"] = int(v)
+        if (v := get("CLEANUP_TOKEN_CAP")) is not None:
+            values["cleanup_token_cap"] = int(v)
         return cls.model_validate(values)

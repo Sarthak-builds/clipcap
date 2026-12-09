@@ -25,3 +25,24 @@ def test_settings_uses_defaults_when_env_empty() -> None:
 def test_settings_secret_not_in_repr_when_printed() -> None:
     s = Settings.from_env({"CLIPFORGE_SIGNING_SECRET": "hunter2-secret"})
     assert "hunter2-secret" not in repr(s)
+
+
+def test_settings_defaults_off_when_flags_unset() -> None:
+    s = Settings.from_env({})
+    assert (s.cleanup_enabled, s.quality_loop_enabled) == (False, False)
+    assert s.resolved_fonts_dir == s.data_dir / "fonts"
+
+
+def test_settings_reads_flags_and_caps_when_env_has_them() -> None:
+    s = Settings.from_env(
+        {
+            "CLIPFORGE_CLEANUP": "true",
+            "CLIPFORGE_QUALITY_LOOP": "1",
+            "CLIPFORGE_AGENT_TOKEN_CAP": "1234",
+            "CLIPFORGE_CLEANUP_TOKEN_CAP": "99",
+            "CLIPFORGE_FONTS_DIR": "/f",
+        }
+    )
+    assert (s.cleanup_enabled, s.quality_loop_enabled) == (True, True)
+    assert (s.agent_token_cap, s.cleanup_token_cap) == (1234, 99)
+    assert s.resolved_fonts_dir == Path("/f")

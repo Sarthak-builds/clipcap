@@ -14,7 +14,7 @@ Expose Caption JSON and the pipeline through a REST API. Run the pipeline as a r
 
 ## Scope
 In: routes of architecture §5, upload checks (FR-1), delete (FR-16), retention function, pipeline job, structured JSON logs with redaction, `docker-compose.yml` (Redis only), optional extra `api`.
-Out: render (wired in a later phase; `POST /render` and `export?format=mp4` return 501), auth, MCP, Langfuse, cleanup step body (hook only), clip finder, frontend.
+Out: render (wired in a later phase; `POST /render` and `export?format=mp4` return 501 here; wired in 05b), auth, MCP, Langfuse, cleanup step body (hook only), clip finder, frontend.
 
 ## Seams under test
 - HTTP (FastAPI TestClient with fakes): catches route, status and security behavior; misses real Redis and real FFmpeg.
@@ -29,7 +29,7 @@ Out: render (wired in a later phase; `POST /render` and `export?format=mp4` retu
 - Given a project with captions, when `PATCH` has the current `base_revision`, then revision rises by 1.
 - Given a stale `base_revision`, when patched, then 409 and the caption is unchanged.
 - Given an edit outside the allowed range, when patched, then 422.
-- Given a project, when `GET /export?format=srt|vtt` has a valid signature, then the file is returned; a bad or expired signature gives 403; `mp4` gives 501.
+- Given a project, when `GET /export?format=srt|vtt` has a valid signature, then the file is returned; a bad or expired signature gives 403; `mp4` gives 501 (wired in 05b).
 - Given `DELETE /projects/{id}`, when done, then upload, outputs and rows are gone and `GET` gives 404 (FR-16).
 - Given projects older than the retention age, when `purge_expired` runs, then only those are deleted.
 - Given a pipeline that failed at step N, when run again, then steps before N are not run again.
