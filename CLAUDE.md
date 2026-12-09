@@ -43,7 +43,7 @@ Update when the Makefile changes. Most commands exist only after the phase that 
 
 - Setup: `uv sync` (in `backend/`), `npm install` (in `frontend/`)
 - Run stack: `docker compose up` (Redis, Langfuse) — phase 05+
-- Run API: `uv run fastapi dev app/main.py` (http://localhost:8000)
+- Run API: `uv run uvicorn app.main:app --reload` (http://localhost:8000; needs `uv sync --extra api`)
 - Run worker: `uv run rq worker`
 - Run frontend: `npm run dev` (http://localhost:3000)
 - Unit tests: `uv run pytest -m "not integration"`
