@@ -1,39 +1,49 @@
 # Progress tracker
 
 ## Now
-phase: 00 — setup, test set, labeling guide
-spec: context/feature-specs/00-setup-test-set.md
-task: 0.1 done (scaffold). Parallel phase work in progress.
-branch: phase/00-setup-test-set
-status: context PR #1 merged; scaffold PR open
+phase: all code phases merged (00-09). Data-dependent work is blocked on the user.
+spec: context/feature-specs/00-setup-test-set.md (tasks 0.5, 0.6 open)
+task: contract alignment between frontend and backend (branch phase/06b-contract-align)
+branch: phase/06b-contract-align
+status: in review
 
 ## Next 3
-1. 00.1 Toolchain: install FFmpeg, pin Python 3.12, scaffold `backend/` with `uv`.
-2. 00.2 Labeling guide.
-3. 00.3 Test-set manifest + clip collection (user supplies clips).
+1. User supplies 20–30 own or licensed clips; reference drafts + user corrections (0.5).
+2. Run `evals.run_asr` on real clips: first WER table; choose default model (spec 01).
+3. Run `evals.failure_suite --live` twice (before/after fixes) with an Anthropic key; run cleanup and clip evals.
 
 ## Blockers
-- User must supply 20–30 own or licensed clips (phase 00).
-- FFmpeg download failed on this machine (winget network error). Integration tests are marked and skipped until installed.
+- Clips and corrected references: only the user can supply them (no metric exists without them).
+- FFmpeg not installed (winget network error). Real-FFmpeg integration tests and the frame SSIM test have never run.
+- API keys not set: Anthropic (cleanup, agent), Groq, Sarvam, Langfuse.
+- `.env.example` lacks Langfuse and price entries (deny rule blocks edits to `.env.*`).
 
 ## Open to-dos
 - Default script: Romanized for now. User decides later.
 - FR-4b "mixed" script: P1.
 - Sarvam STT price conflict between pages: check live page before use.
+- Hinglish model licence: marked TO VERIFY. Check the model card.
+- 32 Hinglish variants in `docs/eval-reports/variants.json`: review by a Hindi speaker.
+- SSIM floor in the frame golden test is a placeholder: set after first real measurement.
+- Competitor check (0.6): user runs OpusClip, Submagic, CapCut on the same clips.
+- FFmpeg integration test fails (not skips) without FFmpeg: hook blocks `pytest.skip`.
+- Retention job is a function only: nothing schedules it.
+- Rate limit is in memory (one API process).
 
 ## Phase status
 | Phase | Status |
 |---|---|
-| 00 setup + test set | not started |
-| 01 ASR harness | not started |
-| 02 caption JSON | not started |
-| 03 cleanup + verifier | not started |
-| 04 ASS render | not started |
-| 05 API + queue | not started |
-| 06 editor UI | not started |
-| 07 MCP + agent | not started |
-| 08 quality loop + failure suite | not started |
-| 09 tracing + deploy + README | not started |
+| 00 setup + test set | code done (0.1–0.4); 0.5, 0.6 need user |
+| 01 ASR harness | code done (1.1–1.6); no WER numbers yet |
+| 02 caption JSON | done |
+| 03 cleanup + verifier | code done; eval report needs real clips |
+| 04 ASS render | code done; never run on real FFmpeg |
+| 05 API + queue | done (+05b glue: render, agent factory, persistent diffs) |
+| 06 editor UI | built; contract alignment in review (06b) |
+| 07 MCP + agent | code done; chat needs `ANTHROPIC_API_KEY` |
+| 08 quality loop + failure suite | code done; 40-case suite passes offline (guards only); live run open |
+| 09 tracing + deploy + README | code done; images never built |
 
 ## Session log (newest first)
+- 2026-12-09: Merged PRs #1–#15 (phases 00–09 via parallel agents, TDD). Resolved merge conflicts in pyproject, uv.lock, ci, design and worker. Added ADR 0005.
 - 2026-12-08: Grilled spec with user (4 rounds). Built context files, hooks, vendored skills.
