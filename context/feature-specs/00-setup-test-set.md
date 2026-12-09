@@ -26,12 +26,12 @@ Mode: AI for all tasks (learning mode `AI`).
 ### 0.1 Toolchain — AI
 Tests: 1. test_smoke_when_package_imports
 Build: install FFmpeg (winget), `backend/pyproject.toml` (Python 3.12, ruff, pyright, pytest), `.github/workflows/ci.yml`, `.env.example`.
-### 0.2 Labeling guide — AI
+### 0.2 Labeling guide — AI (done)
 Build: `docs/eval-reports/labeling-guide.md` (rules from grilling round 4).
-### 0.3 Normalizer + WER — AI
+### 0.3 Normalizer + WER — AI (done)
 Tests: 1. test_normalize_when_case_and_punctuation_differ 2. test_wer_when_variant_spelling 3. test_wer_when_word_missing
 Build: `backend/evals/normalize.py`, `backend/evals/wer.py`, `docs/eval-reports/variants.json`.
-### 0.4 Manifest + clip loader — AI
+### 0.4 Manifest + clip loader — AI (done)
 Tests: 1. test_manifest_when_license_missing_raises
 Build: `backend/evals/manifest.py`, manifest schema. User supplies clips (outside git).
 ### 0.5 Reference drafts — AI
