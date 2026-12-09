@@ -1,10 +1,105 @@
-# Redis only (phase 05). Langfuse joins in the tracing phase.
+# ClipForge stack.
+#   docker compose up --build                       api + worker + redis
+#   docker compose --profile langfuse up --build    adds a local Langfuse (tracing UI)
+# Secrets come from `.env` (copy `.env.example`). The langfuse-* defaults below are for
+# local development only. Ports bind to 127.0.0.1.
+
+x-app: &app
+  build: ./backend
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    CLIPFORGE_REDIS_URL: redis://redis:6379/0
+    CLIPFORGE_DATA_DIR: /data
+    LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+  volumes:
+    - clipforge-data:/data
+  depends_on:
+    - redis
+
 services:
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    <<: *app
+    command: ["rq", "worker", "clipforge", "--url", "redis://redis:6379/0"]
+
   redis:
     image: redis:7-alpine
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
+
+  # --- Optional tracing UI (Langfuse v3 self-host) -------------------------------------
+  langfuse-web:
+    profiles: [langfuse]
+    image: langfuse/langfuse:3
+    depends_on: [langfuse-db, langfuse-clickhouse, langfuse-minio, redis]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment: &langfuse-env
+      DATABASE_URL: postgresql://postgres:${LANGFUSE_DB_PASSWORD:-dev-only-db}@langfuse-db:5432/postgres
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-dev-only-nextauth}
+      SALT: ${LANGFUSE_SALT:-dev-only-salt}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-dev-only-ch}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:-dev-only-minio}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      TELEMETRY_ENABLED: "false"
+
+  langfuse-worker:
+    profiles: [langfuse]
+    image: langfuse/langfuse-worker:3
+    depends_on: [langfuse-db, langfuse-clickhouse, langfuse-minio, redis]
+    environment: *langfuse-env
+
+  langfuse-db:
+    profiles: [langfuse]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${LANGFUSE_DB_PASSWORD:-dev-only-db}
+    volumes:
+      - langfuse-db-data:/var/lib/postgresql/data
+
+  langfuse-clickhouse:
+    profiles: [langfuse]
+    image: clickhouse/clickhouse-server:24
+    environment:
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-dev-only-ch}
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+
+  langfuse-minio:
+    profiles: [langfuse]
+    image: minio/minio:latest
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:-dev-only-minio}
+    volumes:
+      - langfuse-minio-data:/data
+
 volumes:
+  clipforge-data:
   redis-data:
+  langfuse-db-data:
+  langfuse-clickhouse-data:
+  langfuse-minio-data:
