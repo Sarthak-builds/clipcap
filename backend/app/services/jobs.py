@@ -17,7 +17,7 @@ from app.adapters.transcriber.hosted import HttpClient
 from app.config import Settings
 from app.services.cleanup import LlmCleaner
 from app.services.pipeline import PipelineDeps, run_pipeline
-from app.services.quality_loop import RetryPlan
+from app.services.quality_loop import RetryPlan, Tracer
 from app.services.quality_step import LoopQualityStep
 from app.store.base import ProjectRecord, ProjectStatus, Store
 from app.store.media import MediaStore
@@ -50,6 +50,7 @@ def build_pipeline_deps(
     rec: ProjectRecord,
     client: Any = None,
     http: HttpClient | None = None,
+    tracer: Tracer | None = None,
 ) -> PipelineDeps:
     transcriber = build_transcriber(env, rec.hosted_asr, http)
     cleaner: LlmCleaner | None = None
@@ -72,6 +73,7 @@ def build_pipeline_deps(
         max_attempts=settings.max_attempts,
         backoff_base_s=settings.backoff_base_s,
         sleep=time.sleep,
+        tracer=tracer,
     )
 
 
@@ -84,12 +86,15 @@ def run_job(
     media_tool: MediaTool,
     client: Any = None,
     http: HttpClient | None = None,
+    tracer: Tracer | None = None,
 ) -> ProjectStatus:
     rec = store.get_project(project_id)
     if rec is None:
         raise KeyError(project_id)
     try:
-        deps = build_pipeline_deps(env, settings, store, media, media_tool, rec, client, http)
+        deps = build_pipeline_deps(
+            env, settings, store, media, media_tool, rec, client, http, tracer
+        )
     except (HostedAsrNotEnabledError, LlmConfigError, ValueError) as exc:
         # A config or opt-in fault is final: retrying the job cannot fix it.
         error = f"{type(exc).__name__}: {exc}"[:_MAX_ERROR_CHARS]

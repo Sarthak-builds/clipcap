@@ -26,6 +26,9 @@ class Settings(BaseModel):
     redis_url: str = "redis://localhost:6379/0"
     max_attempts: int = 3
     backoff_base_s: float = 1.0
+    # USD per million tokens, from config. None = cost is not computed.
+    price_in_per_mtok: float | None = None
+    price_out_per_mtok: float | None = None
     # Fonts for burn-in (libass `fontsdir`). None means `<data_dir>/fonts`.
     fonts_dir: Path | None = None
     # Optional pipeline steps. Off by default: they call a paid LLM.
@@ -65,6 +68,10 @@ class Settings(BaseModel):
             values["max_attempts"] = int(v)
         if (v := get("BACKOFF_BASE_S")) is not None:
             values["backoff_base_s"] = float(v)
+        if (v := get("PRICE_IN_PER_MTOK")) is not None:
+            values["price_in_per_mtok"] = float(v)
+        if (v := get("PRICE_OUT_PER_MTOK")) is not None:
+            values["price_out_per_mtok"] = float(v)
         if (v := get("FONTS_DIR")) is not None:
             values["fonts_dir"] = Path(v)
         for name, key in (("CLEANUP", "cleanup_enabled"), ("QUALITY_LOOP", "quality_loop_enabled")):
