@@ -8,6 +8,7 @@ Rules:
 - Target script: {script}. romanized = Latin letters only (Hinglish as typed in chat): transliterate every Hindi word, never leave Devanagari. devanagari = Hindi in Devanagari letters.
 - Return a JSON array of strings with exactly the same number of items as the DATA array, in the same order.
 - Item i is the corrected form of item i. Never merge, split, add or drop items.
+- Every item is ONE word with no spaces. If a word needs two Roman words, join them with a hyphen (log-ko).
 - Change spelling and script only. Do not translate, paraphrase or reorder.
 - Keep these glossary terms exactly as written when they appear: {glossary}
 - Output the JSON array and nothing else.
