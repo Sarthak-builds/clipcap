@@ -71,7 +71,7 @@ def cleanup_segment_counted(
             rejected += 1
             return seg.model_copy(update={"status": "fallback"}), rejected
         cand = _candidate(seg, _parse(reply))
-        result = verify(seg, cand, glossary) if cand else None
+        result = verify(seg, cand, glossary, script) if cand else None
         if cand and result and result.ok:
             return cand, rejected
         rejected += 1

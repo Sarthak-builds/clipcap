@@ -1,2 +1,3 @@
 Your previous answer was rejected by a check: {violations}.
 Return exactly {count} items, one per DATA item, with the glossary terms kept. JSON array only.
+If the check says script, rewrite every word in Latin letters only (no Devanagari).

@@ -4,10 +4,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.caption import GlossaryEntry, Segment
+from app.domain.caption import GlossaryEntry, Script, Segment
 from app.domain.glossary import match_term, norm
 
-Violation = Literal["word_count", "timing", "glossary"]
+Violation = Literal["word_count", "timing", "glossary", "script"]
+
+_DEVANAGARI = range(0x0900, 0x0980)
 
 
 class VerifyResult(BaseModel):
@@ -17,8 +19,13 @@ class VerifyResult(BaseModel):
     violations: tuple[Violation, ...] = ()
 
 
-def verify(before: Segment, after: Segment, glossary: list[GlossaryEntry]) -> VerifyResult:
-    """Reject a changed word count, any moved timestamp, or a lost glossary term."""
+def verify(
+    before: Segment,
+    after: Segment,
+    glossary: list[GlossaryEntry],
+    script: Script | None = None,
+) -> VerifyResult:
+    """Reject a changed word count, a moved timestamp, a lost glossary term, or wrong script."""
     violations: list[Violation] = []
     if len(before.words) != len(after.words):
         violations.append("word_count")
@@ -26,7 +33,13 @@ def verify(before: Segment, after: Segment, glossary: list[GlossaryEntry]) -> Ve
         violations.append("timing")
     elif _glossary_lost(before, after, glossary):
         violations.append("glossary")
+    if script == "romanized" and _has_devanagari(after):
+        violations.append("script")
     return VerifyResult(ok=not violations, violations=tuple(violations))
+
+
+def _has_devanagari(seg: Segment) -> bool:
+    return any(ord(ch) in _DEVANAGARI for w in seg.words for ch in w.text)
 
 
 def _timing_changed(before: Segment, after: Segment) -> bool:
