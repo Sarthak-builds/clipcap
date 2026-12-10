@@ -1,7 +1,7 @@
 """Frame-level golden test: burned frame vs browser preview frame (needs FFmpeg + Montserrat).
 
 No skip on purpose. Without FFmpeg, the font dir or the preview PNG, the test fails loudly.
-Run with `uv run pytest -m integration`. Env: CLIPFORGE_FONTS_DIR = dir with Montserrat.
+Run with `uv run pytest -m integration`. Env: CLIPCAP_FONTS_DIR = dir with Montserrat.
 The SSIM threshold is set after the first real measurement (spec 04, "SSIM threshold").
 """
 
@@ -42,7 +42,7 @@ def _render_frame(tmp: Path) -> Path:
          "-pix_fmt", "yuv420p", str(src)]
     )  # fmt: skip
     out = tmp / "out.mp4"
-    fonts = Path(os.environ["CLIPFORGE_FONTS_DIR"])
+    fonts = Path(os.environ["CLIPCAP_FONTS_DIR"])
     FfmpegBurner(SubprocessRunner()).burn(src, ass, out, VERTICAL, "pad", fonts)
     frame = tmp / "frame.png"
     _run(["ffmpeg", "-y", "-ss", FRAME_AT_S, "-i", str(out), "-frames:v", "1", str(frame)])

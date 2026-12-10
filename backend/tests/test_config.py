@@ -6,9 +6,9 @@ from app.config import Settings
 def test_settings_reads_values_when_env_has_them() -> None:
     s = Settings.from_env(
         {
-            "CLIPFORGE_DATA_DIR": "/d",
-            "CLIPFORGE_MAX_UPLOAD_MB": "5",
-            "CLIPFORGE_RETENTION_DAYS": "2",
+            "CLIPCAP_DATA_DIR": "/d",
+            "CLIPCAP_MAX_UPLOAD_MB": "5",
+            "CLIPCAP_RETENTION_DAYS": "2",
         }
     )
     assert s.data_dir == Path("/d")
@@ -23,7 +23,7 @@ def test_settings_uses_defaults_when_env_empty() -> None:
 
 
 def test_settings_secret_not_in_repr_when_printed() -> None:
-    s = Settings.from_env({"CLIPFORGE_SIGNING_SECRET": "hunter2-secret"})
+    s = Settings.from_env({"CLIPCAP_SIGNING_SECRET": "hunter2-secret"})
     assert "hunter2-secret" not in repr(s)
 
 
@@ -36,11 +36,11 @@ def test_settings_defaults_off_when_flags_unset() -> None:
 def test_settings_reads_flags_and_caps_when_env_has_them() -> None:
     s = Settings.from_env(
         {
-            "CLIPFORGE_CLEANUP": "true",
-            "CLIPFORGE_QUALITY_LOOP": "1",
-            "CLIPFORGE_AGENT_TOKEN_CAP": "1234",
-            "CLIPFORGE_CLEANUP_TOKEN_CAP": "99",
-            "CLIPFORGE_FONTS_DIR": "/f",
+            "CLIPCAP_CLEANUP": "true",
+            "CLIPCAP_QUALITY_LOOP": "1",
+            "CLIPCAP_AGENT_TOKEN_CAP": "1234",
+            "CLIPCAP_CLEANUP_TOKEN_CAP": "99",
+            "CLIPCAP_FONTS_DIR": "/f",
         }
     )
     assert (s.cleanup_enabled, s.quality_loop_enabled) == (True, True)

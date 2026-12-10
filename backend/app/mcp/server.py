@@ -18,7 +18,7 @@ def _load_server_class() -> Any:
     return module.MCPServer
 
 
-def build_server(ctx: ToolContext, name: str = "clipforge") -> Any:
+def build_server(ctx: ToolContext, name: str = "clipcap") -> Any:
     """Return an SDK server with exactly the 9 tools. Call `.run()` to serve."""
     server: Any = _load_server_class()(name)
     tool: Any = server.tool()

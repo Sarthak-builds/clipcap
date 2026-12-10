@@ -22,9 +22,9 @@ COPY evals ./evals
 RUN uv sync --frozen --no-dev \
     --extra asr --extra api --extra llm --extra mcp --extra agent --extra tracing
 
-RUN useradd --create-home --uid 10001 clipforge && mkdir /data && chown clipforge /data
-USER clipforge
-ENV CLIPFORGE_DATA_DIR=/data
+RUN useradd --create-home --uid 10001 clipcap && mkdir /data && chown clipcap /data
+USER clipcap
+ENV CLIPCAP_DATA_DIR=/data
 EXPOSE 8000
 
 # API default. The worker service overrides this command.

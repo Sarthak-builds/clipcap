@@ -5,7 +5,7 @@ import logging
 from app.store.base import Store
 from app.store.media import MediaStore
 
-log = logging.getLogger("clipforge.retention")
+log = logging.getLogger("clipcap.retention")
 _SECONDS_PER_DAY = 86400.0
 
 

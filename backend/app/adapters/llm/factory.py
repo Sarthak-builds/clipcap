@@ -19,11 +19,11 @@ def _has_key(provider: str, env: Mapping[str, str]) -> bool:
 
 
 def resolve_provider(env: Mapping[str, str]) -> str | None:
-    """`CLIPFORGE_LLM_PROVIDER` wins. Default: anthropic, then gemini. None when no key fits."""
-    chosen = env.get("CLIPFORGE_LLM_PROVIDER", "").strip().lower()
+    """`CLIPCAP_LLM_PROVIDER` wins. Default: anthropic, then gemini. None when no key fits."""
+    chosen = env.get("CLIPCAP_LLM_PROVIDER", "").strip().lower()
     if chosen:
         if chosen not in _PROVIDERS:
-            raise LlmConfigError("CLIPFORGE_LLM_PROVIDER must be gemini or anthropic")
+            raise LlmConfigError("CLIPCAP_LLM_PROVIDER must be gemini or anthropic")
         return chosen if _has_key(chosen, env) else None
     return next((p for p in _PROVIDERS if _has_key(p, env)), None)
 

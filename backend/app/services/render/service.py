@@ -14,7 +14,7 @@ from app.services.render.resolution import VERTICAL, Fit, Resolution
 from app.store.base import Store
 from app.store.media import MediaStore
 
-log = logging.getLogger("clipforge.render")
+log = logging.getLogger("clipcap.render")
 
 RENDER_STATUS = "render_status"  # queued | running | done | failed
 RENDER_PATH = "render_path"

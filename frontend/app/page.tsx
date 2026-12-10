@@ -5,7 +5,7 @@ export default function HomePage() {
     <main className="page">
       <h1>Caption a video</h1>
       <p className="muted">
-        Upload an mp4 or mov. ClipForge transcribes it, then you edit the captions here.
+        Upload an mp4 or mov. ClipCap transcribes it, then you edit the captions here.
       </p>
       <UploadForm />
     </main>

@@ -8,7 +8,7 @@ _EDGE = re.compile(r"^\W+|\W+$")
 
 
 def norm(text: str) -> str:
-    """Lowercase and strip edge punctuation, so 'ClipForge,' matches 'clipforge'."""
+    """Lowercase and strip edge punctuation, so 'ClipCap,' matches 'clipcap'."""
     return _EDGE.sub("", text).casefold()
 
 

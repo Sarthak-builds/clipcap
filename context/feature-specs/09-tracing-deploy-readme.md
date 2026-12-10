@@ -44,7 +44,7 @@ Tests: 1. test_build_tracer_when_keys_missing_returns_noop 2. test_build_tracer_
 Build: `adapters/tracing/{base,redact,langfuse}.py`. One class implements both Protocols (`event`, `record`). Keys from `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`. SDK imported inside the factory.
 ### 9.2 Cost and latency per job — AI
 Tests: 1. test_cost_when_prices_set_multiplies_per_million 2. test_cost_when_prices_missing_returns_none 3. test_pipeline_when_job_done_traces_each_step_and_summary 4. test_pipeline_when_step_fails_traces_error 5. test_pipeline_when_tracer_raises_still_finishes
-Build: `adapters/tracing/cost.py`; `Settings` price fields from `CLIPFORGE_PRICE_IN_PER_MTOK` and `CLIPFORGE_PRICE_OUT_PER_MTOK`; optional `tracer` in `PipelineDeps`. Plain token totals are priced at the higher of the two prices (an upper bound, labeled so).
+Build: `adapters/tracing/cost.py`; `Settings` price fields from `CLIPCAP_PRICE_IN_PER_MTOK` and `CLIPCAP_PRICE_OUT_PER_MTOK`; optional `tracer` in `PipelineDeps`. Plain token totals are priced at the higher of the two prices (an upper bound, labeled so).
 ### 9.3 Docker deploy — AI
 Check: `docker compose config` exits 0. No test, no image pull.
 Build: `backend/Dockerfile` (python 3.12 slim, ffmpeg, uv), compose `api`, `worker`, `redis`, profile `langfuse`, volume for `data/`, `.env.example` entries.

@@ -14,7 +14,7 @@ from app.adapters.tracing.cost import Prices, cost_usd
 from app.adapters.tracing.redact import redact
 from app.services.agent import AgentTrace
 
-log = logging.getLogger("clipforge.tracing")
+log = logging.getLogger("clipcap.tracing")
 
 PUBLIC_KEY = "LANGFUSE_PUBLIC_KEY"
 SECRET_KEY = "LANGFUSE_SECRET_KEY"  # noqa: S105  # env var name, not a secret
@@ -60,7 +60,7 @@ def sdk_sink(env: Mapping[str, str]) -> Sink:
 class LangfuseTracer:
     """Implements both Tracer Protocols: quality loop `event` and agent `record`."""
 
-    def __init__(self, sink: Sink, prices: Prices | None, trace_id: str = "clipforge") -> None:
+    def __init__(self, sink: Sink, prices: Prices | None, trace_id: str = "clipcap") -> None:
         self._sink = sink
         self._prices = prices
         self._trace_id = trace_id
@@ -108,7 +108,7 @@ def _dict(value: object) -> dict[str, Any]:
 def build_tracer(
     env: Mapping[str, str],
     prices: Prices | None = None,
-    trace_id: str = "clipforge",
+    trace_id: str = "clipcap",
     sink_factory: Callable[[Mapping[str, str]], Sink] = sdk_sink,
 ) -> LangfuseTracer | NoopTracer:
     """Langfuse tracer when both keys are set, else a no-op tracer."""

@@ -36,7 +36,7 @@ def test_fake_llm_when_budget_attached_counts_tokens() -> None:
 
 
 def test_model_for_when_env_set_returns_it() -> None:
-    assert model_for("cleanup", {"CLIPFORGE_LLM_MODEL_CLEANUP": "m-x"}) == "m-x"
+    assert model_for("cleanup", {"CLIPCAP_LLM_MODEL_CLEANUP": "m-x"}) == "m-x"
 
 
 def test_model_for_when_env_missing_raises() -> None:

@@ -1,7 +1,7 @@
-# ClipForge — Project overview
+# ClipCap — Project overview
 
 ## Summary
-ClipForge turns a long video into captioned vertical clips. Edge: Hinglish accuracy, and chat-based caption editing through an MCP server. Every change shows as an approvable diff.
+ClipCap turns a long video into captioned vertical clips. Edge: Hinglish accuracy, and chat-based caption editing through an MCP server. Every change shows as an approvable diff.
 
 ## Problem
 Indian creators post Hinglish video. General captioning tools often mis-transcribe code-switched speech and make captions hard to fix. Vendor claims conflict (OpusClip help says Hindi is unsupported). Verify on our own clips before any claim (spec 00).

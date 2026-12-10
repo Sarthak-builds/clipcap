@@ -35,23 +35,21 @@ def test_verify_when_word_id_changes_rejects() -> None:
 
 
 def test_verify_when_glossary_term_lost_rejects() -> None:
-    glossary = [GlossaryEntry(term="ClipForge")]
-    result = verify(_seg(["use", "ClipForge", "now"]), _seg(["use", "clip", "now"]), glossary)
+    glossary = [GlossaryEntry(term="ClipCap")]
+    result = verify(_seg(["use", "ClipCap", "now"]), _seg(["use", "clip", "now"]), glossary)
     assert not result.ok
     assert "glossary" in result.violations
 
 
 def test_verify_when_glossary_variant_normalised_accepts() -> None:
-    glossary = [GlossaryEntry(term="ClipForge", variants=["clip forge", "clipforj"])]
-    result = verify(_seg(["use", "clipforj", "now"]), _seg(["use", "ClipForge", "now"]), glossary)
+    glossary = [GlossaryEntry(term="ClipCap", variants=["clip forge", "clipforj"])]
+    result = verify(_seg(["use", "clipforj", "now"]), _seg(["use", "ClipCap", "now"]), glossary)
     assert result.ok
 
 
 def test_verify_when_glossary_term_kept_with_punctuation_accepts() -> None:
-    glossary = [GlossaryEntry(term="ClipForge")]
-    result = verify(
-        _seg(["use", "ClipForge,", "now"]), _seg(["use", "ClipForge,", "now"]), glossary
-    )
+    glossary = [GlossaryEntry(term="ClipCap")]
+    result = verify(_seg(["use", "ClipCap,", "now"]), _seg(["use", "ClipCap,", "now"]), glossary)
     assert result.ok
 
 

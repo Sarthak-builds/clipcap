@@ -14,7 +14,7 @@ from app.mcp.gate import ApprovalGate, DiffStore, InMemoryApprovalGate, InMemory
 from app.mcp.tools import LocalToolClient, ToolContext
 from app.services.agent import AgentTrace, EditingAgent
 
-log = logging.getLogger("clipforge.agent")
+log = logging.getLogger("clipcap.agent")
 
 
 class LogTracer:
@@ -42,7 +42,7 @@ def build_agent_deps(
 ) -> AgentDeps | None:
     """Return the agent wiring, or None when no LLM API key is set (the route then gives 501).
 
-    A key without `CLIPFORGE_LLM_MODEL_AGENT` raises `LlmConfigError`: a half-set
+    A key without `CLIPCAP_LLM_MODEL_AGENT` raises `LlmConfigError`: a half-set
     config should fail at start, not at the first chat message.
     """
     if resolve_provider(env) is None:

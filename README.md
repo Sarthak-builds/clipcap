@@ -1,12 +1,12 @@
-# ClipForge
+# ClipCap
 
-ClipForge turns a long video into captioned vertical clips. It is built for **Hinglish** (Hindi and English mixed in one sentence), and it lets you fix captions by chatting with an agent that proposes **diffs you approve** before anything changes.
+ClipCap turns a long video into captioned vertical clips. It is built for **Hinglish** (Hindi and English mixed in one sentence), and it lets you fix captions by chatting with an agent that proposes **diffs you approve** before anything changes.
 
 > Status: the backend (phases 00–05 and 07–09) is in the repository. The editor UI (phase 06) is not merged yet. **Accuracy numbers are not measured yet**: the evaluation test set is still being labeled. See [Status](#status).
 
 ## Why Hinglish
 
-Most captioning tools assume one language per video. Creators in India switch between Hindi and English inside a sentence, and write it in Roman letters (`kal meeting hai, please join karna`). General ASR models often fail on this mix. ClipForge treats it as the main problem:
+Most captioning tools assume one language per video. Creators in India switch between Hindi and English inside a sentence, and write it in Roman letters (`kal meeting hai, please join karna`). General ASR models often fail on this mix. ClipCap treats it as the main problem:
 
 - Several ASR models sit behind one `Transcriber` interface, so they can be compared on the same labeled clips.
 - An LLM cleanup step fixes spelling and script, but a **verifier** rejects any change that alters word count or timing, and the raw text is kept as a fallback ([ADR 0003](context/adr/0003-verifier-gated-cleanup.md)).
@@ -64,10 +64,10 @@ docker compose up --build       # API at http://localhost:8000
 docker compose up redis -d
 cd backend
 uv sync --extra asr --extra api --extra llm --extra hosted --extra mcp --extra agent
-# LLM: set GEMINI_API_KEY (free key) or ANTHROPIC_API_KEY, plus CLIPFORGE_LLM_MODEL_CLEANUP / _AGENT.
-# Force one with CLIPFORGE_LLM_PROVIDER=gemini|anthropic. Gemini needs the `hosted` extra (httpx).
+# LLM: set GEMINI_API_KEY (free key) or ANTHROPIC_API_KEY, plus CLIPCAP_LLM_MODEL_CLEANUP / _AGENT.
+# Force one with CLIPCAP_LLM_PROVIDER=gemini|anthropic. Gemini needs the `hosted` extra (httpx).
 uv run uvicorn app.main:app --reload  # terminal 1
-uv run rq worker clipforge      # terminal 2
+uv run rq worker clipcap      # terminal 2
 ```
 
 Local Hinglish ASR uses `faster-whisper` and downloads model weights on first run. Cleanup, clip scoring and the agent need an Anthropic API key and model IDs from your `.env` (no model ID is hard-coded).
@@ -80,7 +80,7 @@ uv sync --extra tracing                          # in backend/
 docker compose --profile langfuse up --build     # adds a local Langfuse at http://localhost:3000
 ```
 
-Without keys the tracer does nothing and jobs run unchanged. To see a cost per job, set `CLIPFORGE_PRICE_IN_PER_MTOK` and `CLIPFORGE_PRICE_OUT_PER_MTOK` (USD per million tokens, from your provider). Without prices no cost is shown. Plain token totals are priced at the higher of the two prices, so the cost is an upper bound.
+Without keys the tracer does nothing and jobs run unchanged. To see a cost per job, set `CLIPCAP_PRICE_IN_PER_MTOK` and `CLIPCAP_PRICE_OUT_PER_MTOK` (USD per million tokens, from your provider). Without prices no cost is shown. Plain token totals are priced at the higher of the two prices, so the cost is an upper bound.
 
 ## Commands
 

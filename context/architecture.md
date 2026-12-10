@@ -7,7 +7,7 @@
 | Storage | SQLite (metadata), local disk (media) | S3 later only if deploy needs it |
 | Queue | RQ + Redis in Docker | Added in phase 05. Not Celery. |
 | ASR | faster-whisper large-v3 int8 (default), Hinglish fine-tune, Groq, Sarvam | One `Transcriber` Protocol. Hosted = opt-in. |
-| LLM | Gemini (REST) or Claude API | Cleanup, clip scoring, agent. One `Llm` Protocol, `CLIPFORGE_LLM_PROVIDER` switch (ADR 0006). Model IDs from config. |
+| LLM | Gemini (REST) or Claude API | Cleanup, clip scoring, agent. One `Llm` Protocol, `CLIPCAP_LLM_PROVIDER` switch (ADR 0006). Model IDs from config. |
 | Orchestration | LangGraph | Quality loop, clip critic, editing agent |
 | Agent tools | Official MCP SDK (Python) | Caption server |
 | Media | FFmpeg, libass (ASS) | Burn-in, karaoke highlight |

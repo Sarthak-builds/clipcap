@@ -15,7 +15,7 @@ from app.store.sqlite import SqliteStore
 
 def open_store(settings: Settings) -> SqliteStore:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    return SqliteStore(settings.data_dir / "clipforge.sqlite")
+    return SqliteStore(settings.data_dir / "clipcap.sqlite")
 
 
 def _prices(settings: Settings) -> Prices | None:

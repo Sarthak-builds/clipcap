@@ -15,7 +15,7 @@ status: PRs #1-#20 merged. Evals and clips on hold by user decision (2026-12-10)
 ## Blockers
 - Clips and corrected references: only the user can supply them (no metric exists without them).
 - FFmpeg not installed (winget network error). Real-FFmpeg integration tests and the frame SSIM test have never run.
-- LLM: Gemini works (live test passed 2026-12-10 with `gemini-3.5-flash-lite`). `gemini-2.5-*` is retired for new accounts (404). Set `GEMINI_API_KEY` and `CLIPFORGE_LLM_MODEL_CLEANUP` / `CLIPFORGE_LLM_MODEL_AGENT` in `backend/.env`.
+- LLM: Gemini works (live test passed 2026-12-10 with `gemini-3.5-flash-lite`). `gemini-2.5-*` is retired for new accounts (404). Set `GEMINI_API_KEY` and `CLIPCAP_LLM_MODEL_CLEANUP` / `CLIPCAP_LLM_MODEL_AGENT` in `backend/.env`.
 - Keys not set: Anthropic (optional), Groq, Sarvam, Langfuse.
 - `.env.example` lacks Langfuse and price entries (deny rule blocks edits to `.env.*`).
 

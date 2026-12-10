@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ClipForge",
+  title: "ClipCap",
   description: "Edit Hinglish captions with a live preview and an agent that proposes changes.",
 };
 
