@@ -5,7 +5,7 @@ phase: all code phases merged (00-09). Data-dependent work is blocked on the use
 spec: context/feature-specs/00-setup-test-set.md (tasks 0.5, 0.6 open)
 task: none open in code. Waiting for user inputs (clips, FFmpeg, keys).
 branch: main
-status: PRs #1-#18 merged
+status: PRs #1-#20 merged. Evals and clips on hold by user decision (2026-12-10).
 
 ## Next 3
 1. User supplies 20–30 own or licensed clips; reference drafts + user corrections (0.5).
@@ -15,7 +15,8 @@ status: PRs #1-#18 merged
 ## Blockers
 - Clips and corrected references: only the user can supply them (no metric exists without them).
 - FFmpeg not installed (winget network error). Real-FFmpeg integration tests and the frame SSIM test have never run.
-- API keys not set: Anthropic (cleanup, agent), Groq, Sarvam, Langfuse.
+- LLM: Gemini works (live test passed 2026-12-10 with `gemini-3.5-flash-lite`). `gemini-2.5-*` is retired for new accounts (404). Set `GEMINI_API_KEY` and `CLIPFORGE_LLM_MODEL_CLEANUP` / `CLIPFORGE_LLM_MODEL_AGENT` in `backend/.env`.
+- Keys not set: Anthropic (optional), Groq, Sarvam, Langfuse.
 - `.env.example` lacks Langfuse and price entries (deny rule blocks edits to `.env.*`).
 
 ## Open to-dos
@@ -47,5 +48,6 @@ status: PRs #1-#18 merged
 | 09 tracing + deploy + README | code done; images never built |
 
 ## Session log (newest first)
+- 2026-12-10: Gemini provider merged (PR #20), live smoke passed. User put evals and the 20-30 clips on hold. `evals.failure_suite --live` still checks only ANTHROPIC_API_KEY.
 - 2026-12-09: Merged PRs #1–#18 (06b: video, diff, undo routes; API run command fixed to uvicorn). Earlier: PRs #1–#15 (phases 00–09 via parallel agents, TDD). Resolved merge conflicts in pyproject, uv.lock, ci, design and worker. Added ADR 0005.
 - 2026-12-08: Grilled spec with user (4 rounds). Built context files, hooks, vendored skills.
