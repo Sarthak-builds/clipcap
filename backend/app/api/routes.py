@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
@@ -399,6 +400,13 @@ def _add_agent_routes(app: FastAPI, deps: ApiDeps) -> None:
 
 def create_app(deps: ApiDeps) -> FastAPI:
     app = FastAPI(title="ClipCap")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(deps.settings.cors_origins),
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
+    )
     _add_middleware(app, deps)
     _add_project_routes(app, deps)
     _add_caption_routes(app, deps)

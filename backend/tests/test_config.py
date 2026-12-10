@@ -46,3 +46,9 @@ def test_settings_reads_flags_and_caps_when_env_has_them() -> None:
     assert (s.cleanup_enabled, s.quality_loop_enabled) == (True, True)
     assert (s.agent_token_cap, s.cleanup_token_cap) == (1234, 99)
     assert s.resolved_fonts_dir == Path("/f")
+
+
+def test_cors_origins_parsed_when_env_lists_two_origins() -> None:
+    cfg = Settings.from_env({"CLIPCAP_CORS_ORIGINS": "http://a.example, http://b.example"})
+
+    assert cfg.cors_origins == ("http://a.example", "http://b.example")
