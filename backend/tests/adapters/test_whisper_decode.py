@@ -1,9 +1,12 @@
 """Real audio decode through faster-whisper + PyAV (needs the `asr` extra, no model download)."""
 
+import importlib
 import math
 import struct
 import wave
+from collections.abc import Callable, Sized
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -12,7 +15,9 @@ import pytest
 def test_decode_audio_returns_samples_when_av_and_faster_whisper_are_installed(
     tmp_path: Path,
 ) -> None:
-    from faster_whisper.audio import decode_audio  # pyright: ignore[reportMissingTypeStubs]
+    # Dynamic import: CI does not install the `asr` extra, so pyright cannot resolve it.
+    audio = importlib.import_module("faster_whisper.audio")
+    decode_audio = cast(Callable[..., Sized], audio.decode_audio)
 
     path = tmp_path / "tone.wav"
     with wave.open(str(path), "wb") as w:
