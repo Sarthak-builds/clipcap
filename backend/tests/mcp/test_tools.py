@@ -65,6 +65,16 @@ def test_error_returned_when_tool_name_or_args_invalid() -> None:
     assert call_tool(rig.ctx, "get_captions", {"start": "x"})["error"]["code"] == "bad_args"
 
 
+def test_bad_args_message_names_field_and_expected_args_when_field_missing() -> None:
+    rig = Rig()
+    out = call_tool(rig.ctx, "search_words", {"word": "accha"})
+
+    message = out["error"]["message"]
+    assert out["error"]["code"] == "bad_args"
+    assert "query" in message
+    assert "expected args" in message
+
+
 def test_out_of_range_edit_rejected_when_outside_allowed_range() -> None:
     from app.domain.edits import TimeRange
 

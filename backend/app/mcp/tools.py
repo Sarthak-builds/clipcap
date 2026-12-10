@@ -350,7 +350,11 @@ def call_tool(ctx: ToolContext, name: str, args: dict[str, Any]) -> Result:
     try:
         parsed = model.model_validate(args)
     except ValidationError as exc:
-        return _error("bad_args", str(exc.errors()[0]["msg"]))
+        first = exc.errors()[0]
+        field = ".".join(str(part) for part in first["loc"]) or "args"
+        # Name the field and the expected args so a model can correct its next call.
+        expected = ", ".join(model.model_fields)
+        return _error("bad_args", f"{field}: {first['msg']}. expected args: {expected}")
     try:
         return handler(ctx, parsed)
     except ToolError as exc:
