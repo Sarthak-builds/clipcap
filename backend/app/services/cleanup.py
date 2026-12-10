@@ -26,9 +26,18 @@ def _render_data(words: list[str]) -> str:
     return json.dumps(words, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def _unfence(reply: str) -> str:
+    """Gemini wraps JSON in a markdown fence even when told not to: strip it."""
+    text = reply.strip()
+    if text.startswith("```"):
+        _, _, text = text.partition(chr(10))  # drop the opening fence line
+        text = text.removesuffix("```").strip()
+    return text
+
+
 def _parse(reply: str) -> list[str] | None:
     try:
-        raw = json.loads(reply)
+        raw = json.loads(_unfence(reply))
     except json.JSONDecodeError:
         return None
     if not isinstance(raw, list) or not all(isinstance(t, str) for t in raw):  # pyright: ignore[reportUnknownVariableType]

@@ -142,3 +142,25 @@ def test_cleanup_when_first_reply_stays_devanagari_retries_and_returns_roman_tex
     assert out.text == "kya haal"
     assert out.status == "ok"
     assert len(llm.calls) == 2
+
+
+FENCE = "```"
+
+
+def test_cleanup_when_reply_is_wrapped_in_a_markdown_fence_still_parses() -> None:
+    seg = _seg(["kya", "hal", "hai"])
+    fenced = f"{FENCE}json{chr(10)}" + _reply(["kya", "haal", "hai"]) + f"{chr(10)}{FENCE}"
+
+    out = cleanup_segment(seg, "romanized", [], FakeLlm([fenced]))
+
+    assert out.text == "kya haal hai"
+    assert out.status == "ok"
+
+
+def test_cleanup_when_fence_has_no_language_tag_still_parses() -> None:
+    seg = _seg(["kya", "hal"])
+    fenced = f"{FENCE}{chr(10)}" + _reply(["kya", "haal"]) + f"{chr(10)}{FENCE}"
+
+    out = cleanup_segment(seg, "romanized", [], FakeLlm([fenced]))
+
+    assert out.text == "kya haal"
