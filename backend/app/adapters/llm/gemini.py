@@ -13,6 +13,7 @@ The key lives only in a private field and the request header. It is never in rep
 """
 
 import importlib
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol, cast
@@ -74,8 +75,11 @@ class GeminiLlm:
         http: JsonHttp | None = None,
         budget: TokenBudget | None = None,
         max_output_tokens: int = 1024,
-        max_retries: int = 3,
+        max_retries: int = 5,
         backoff_base_s: float = 1.0,
+        rate_limit_wait_s: float = 5.0,
+        min_interval_s: float = 0.0,
+        clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] | None = None,
     ) -> None:
         self._model = model
@@ -85,6 +89,11 @@ class GeminiLlm:
         self._max_output_tokens = max_output_tokens
         self._max_retries = max_retries
         self._backoff_base_s = backoff_base_s
+        # A 429 without Retry-After is a per-minute quota: wait longer than for a 5xx.
+        self._rate_limit_wait_s = rate_limit_wait_s
+        self._min_interval_s = min_interval_s
+        self._clock = clock
+        self._last_call: float | None = None
         self._sleep = sleep or _real_sleep
 
     def __repr__(self) -> str:
@@ -107,7 +116,9 @@ class GeminiLlm:
             "generationConfig": {"maxOutputTokens": self._max_output_tokens},
         }
         for attempt in range(self._max_retries + 1):
+            self._throttle()
             reply = self._http.post_json(url, headers=headers, body=body)
+            self._last_call = self._clock()
             if reply.status < 400:
                 return reply
             retryable = reply.status == 429 or reply.status >= 500
@@ -117,11 +128,20 @@ class GeminiLlm:
             self._sleep(self._wait_s(reply, attempt))
         raise AssertionError("unreachable")  # pragma: no cover
 
+    def _throttle(self) -> None:
+        """Keep calls at least `min_interval_s` apart (free-tier requests per minute)."""
+        if self._min_interval_s <= 0 or self._last_call is None:
+            return
+        gap = self._clock() - self._last_call
+        if gap < self._min_interval_s:
+            self._sleep(self._min_interval_s - gap)
+
     def _wait_s(self, reply: HttpReply, attempt: int) -> float:
+        base = self._rate_limit_wait_s if reply.status == 429 else self._backoff_base_s
         try:
             hinted = float(reply.headers.get("retry-after", ""))
         except ValueError:
-            hinted = self._backoff_base_s * 2**attempt
+            hinted = base * 2**attempt
         return min(max(hinted, 0.0), _MAX_WAIT_S)
 
 

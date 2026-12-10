@@ -42,5 +42,7 @@ def build_llm(
         raise LlmConfigError("no LLM API key: set GEMINI_API_KEY or ANTHROPIC_API_KEY")
     model = model_for(task, env)
     if provider == "gemini":
-        return GeminiLlm(model, gemini_key(env), http=http, budget=budget)
+        # Free tier allows few requests per minute: space calls out (override via env).
+        gap = float(env.get("CLIPCAP_LLM_MIN_INTERVAL_S", "4.0"))
+        return GeminiLlm(model, gemini_key(env), http=http, budget=budget, min_interval_s=gap)
     return ClaudeLlm(model, budget=budget, client=client)
