@@ -131,3 +131,14 @@ def test_cleanup_segment_keeps_raw_text_when_the_llm_request_fails() -> None:
 
     assert out.status == "fallback"
     assert [w.text for w in out.words] == [w.text for w in seg.words]
+
+
+def test_cleanup_when_first_reply_stays_devanagari_retries_and_returns_roman_text() -> None:
+    seg = _seg(["क्या", "हाल"])
+    llm = FakeLlm([_reply(["क्या", "हाल"]), _reply(["kya", "haal"])])
+
+    out = cleanup_segment(seg, "romanized", [], llm)
+
+    assert out.text == "kya haal"
+    assert out.status == "ok"
+    assert len(llm.calls) == 2

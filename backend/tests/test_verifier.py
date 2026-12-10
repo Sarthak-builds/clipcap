@@ -64,3 +64,14 @@ def test_verify_when_100_segments_change_count_or_timing_rejects_every_one() -> 
         )
         rejected += not verify(before, after, []).ok
     assert rejected == 100
+
+
+def test_verify_when_romanized_target_still_has_devanagari_rejects() -> None:
+    result = verify(_seg(["kya", "hal"]), _seg(["kya", "हाल"]), [], "romanized")
+    assert not result.ok
+    assert "script" in result.violations
+
+
+def test_verify_when_devanagari_target_has_devanagari_accepts() -> None:
+    result = verify(_seg(["kya", "hal"]), _seg(["क्या", "हाल"]), [], "devanagari")
+    assert result.ok
