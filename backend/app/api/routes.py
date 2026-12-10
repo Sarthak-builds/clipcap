@@ -333,7 +333,11 @@ def _add_caption_routes(app: FastAPI, deps: ApiDeps) -> None:
 
 def _agent_or_501(deps: ApiDeps) -> AgentDeps:
     if deps.agent is None:
-        raise HTTPException(501, "editing agent is not configured")
+        raise HTTPException(
+            501,
+            "editing agent is not configured: set GEMINI_API_KEY or ANTHROPIC_API_KEY "
+            "and CLIPFORGE_LLM_MODEL_AGENT",
+        )
     return deps.agent
 
 

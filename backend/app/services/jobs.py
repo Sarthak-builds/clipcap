@@ -9,7 +9,14 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from app.adapters.llm import ClaudeLlm, Llm, LlmConfigError, TokenBudget, model_for
+from app.adapters.llm import (
+    Llm,
+    LlmConfigError,
+    TokenBudget,
+    build_llm,
+    model_for,
+    resolve_provider,
+)
 from app.adapters.media import MediaTool
 from app.adapters.transcriber.base import HostedAsrNotEnabledError, Transcriber
 from app.adapters.transcriber.factory import build_transcriber
@@ -35,10 +42,10 @@ def _retry_plans(transcriber: Transcriber) -> Callable[[ProjectRecord], list[Ret
 
 
 def _llm_factory(env: Mapping[str, str], client: Any) -> Callable[[TokenBudget], Llm]:
-    if not env.get("ANTHROPIC_API_KEY"):
-        raise LlmConfigError("ANTHROPIC_API_KEY is not set")
-    model = model_for("cleanup", env)
-    return lambda budget: ClaudeLlm(model, budget=budget, client=client)
+    if resolve_provider(env) is None:
+        raise LlmConfigError("no LLM API key: set GEMINI_API_KEY or ANTHROPIC_API_KEY")
+    model_for("cleanup", env)  # fail at start when the model is missing
+    return lambda budget: build_llm("cleanup", env, budget, client=client)
 
 
 def build_pipeline_deps(
