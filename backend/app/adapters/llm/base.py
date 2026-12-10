@@ -16,6 +16,22 @@ class CostCapExceededError(RuntimeError):
     """The per-job token cap is used up."""
 
 
+class LlmError(RuntimeError):
+    """A hosted LLM call failed. Text never carries the API key or the prompt."""
+
+
+class LlmRequestError(LlmError):
+    """HTTP failure: 4xx, or 429/5xx after the retries."""
+
+
+class LlmBlockedError(LlmError):
+    """The provider blocked the prompt or the answer (safety filter)."""
+
+
+class LlmEmptyError(LlmError):
+    """The provider answered with no text."""
+
+
 class TokenBudget:
     """Per-job token counter. `charge` raises once the cap is passed."""
 

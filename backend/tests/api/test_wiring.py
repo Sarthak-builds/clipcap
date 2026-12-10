@@ -87,3 +87,9 @@ def test_agent_uses_given_gate_when_provided() -> None:
     assert agent is not None
     assert agent.diffs is rig.diffs
     assert agent.approvals is rig.approvals
+
+
+def test_agent_wired_when_only_gemini_key_set() -> None:
+    env = {"GEMINI_API_KEY": "g", "CLIPFORGE_LLM_MODEL_AGENT": "model-x"}
+
+    assert build_agent_deps(env, Settings()) is not None

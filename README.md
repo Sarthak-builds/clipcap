@@ -63,7 +63,9 @@ docker compose up --build       # API at http://localhost:8000
 # Option B: run locally
 docker compose up redis -d
 cd backend
-uv sync --extra asr --extra api --extra llm --extra mcp --extra agent
+uv sync --extra asr --extra api --extra llm --extra hosted --extra mcp --extra agent
+# LLM: set GEMINI_API_KEY (free key) or ANTHROPIC_API_KEY, plus CLIPFORGE_LLM_MODEL_CLEANUP / _AGENT.
+# Force one with CLIPFORGE_LLM_PROVIDER=gemini|anthropic. Gemini needs the `hosted` extra (httpx).
 uv run uvicorn app.main:app --reload  # terminal 1
 uv run rq worker clipforge      # terminal 2
 ```
@@ -117,7 +119,7 @@ Project goals and the phase table: [context/project-overview.md](context/project
 
 - Uploads stay on local disk. Expired uploads are deleted by a retention job, and a project can be deleted on request.
 - **Hosted ASR is opt-in per project and off by default.** If you turn it on, the audio of that project is sent to the hosted provider (Groq or Sarvam) under that provider's terms. Local `faster-whisper` never leaves your machine ([ADR 0004](context/adr/0004-asr-interface-local-default-hosted-opt-in.md)).
-- Cleanup, clip scoring and the agent send transcript text to the Claude API.
+- Cleanup, clip scoring and the agent send transcript text to the LLM provider you configure (Gemini or Claude). Check that provider's data terms, especially for free tiers.
 - Transcript text is treated as untrusted data. Instructions spoken in a video are never followed, and write tools only propose diffs.
 - Traces carry counts, timings and costs, not transcript text. Secrets are redacted before they leave the process.
 

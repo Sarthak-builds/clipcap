@@ -5,15 +5,17 @@ Status: **not run**. These steps are a checklist. Nobody has run them end to end
 ## Needs
 - Python 3.12 with `uv`, Node 20+, FFmpeg + ffprobe on `PATH`, Redis (`docker compose up redis`).
 - A short mp4 or mov you own (no real media in the repo).
-- `ANTHROPIC_API_KEY` and `CLIPFORGE_LLM_MODEL_AGENT` only for the chat panel. Without them `POST /chat` gives 501 and the panel shows that error.
+- `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) or `ANTHROPIC_API_KEY`, and `CLIPFORGE_LLM_MODEL_AGENT`, only for the chat panel. Without them `POST /chat` gives 501 and the panel shows that error.
 
 ## Steps
 1. API setup, in `backend/`:
-   `uv sync --extra api --extra llm --extra mcp --extra agent --extra tracing`
+   `uv sync --extra api --extra llm --extra hosted --extra mcp --extra agent --extra tracing`
 2. Env vars (names: `app/config.py`, `app/api/wiring.py`). Set at least:
    - `CLIPFORGE_REDIS_URL` if Redis is not on the default address
    - `CLIPFORGE_DATA_DIR` to a scratch folder
-   - `ANTHROPIC_API_KEY`, `CLIPFORGE_LLM_MODEL_AGENT` (optional, for chat)
+   - `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`, `CLIPFORGE_LLM_MODEL_AGENT` (optional, for chat)
+   - `CLIPFORGE_LLM_MODEL_CLEANUP` if cleanup is on; `CLIPFORGE_LLM_PROVIDER=gemini|anthropic` to force a provider
+   - Gemini needs `--extra hosted` (httpx)
 3. Start the API: `uv run uvicorn app.main:app --port 8000`
 4. Start the worker (second terminal, same env): `uv run rq worker`
 5. Frontend, in `frontend/`: `npm ci`, then `NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev`
