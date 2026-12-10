@@ -8,7 +8,7 @@ import json
 from functools import cache
 from importlib import resources
 
-from app.adapters.llm.base import Llm
+from app.adapters.llm.base import Llm, LlmError
 from app.domain.caption import Caption, GlossaryEntry, Script, Segment, Video, from_transcript
 from app.domain.transcript import Transcript
 from app.domain.verifier import verify
@@ -64,7 +64,13 @@ def cleanup_segment_counted(
     user = base
     rejected = 0
     for _ in range(MAX_ATTEMPTS):
-        cand = _candidate(seg, _parse(llm.complete(system, user)))
+        try:
+            reply = llm.complete(system, user)
+        except LlmError:
+            # Provider down or rate limited: keep the raw ASR text and flag it (ADR 0003).
+            rejected += 1
+            return seg.model_copy(update={"status": "fallback"}), rejected
+        cand = _candidate(seg, _parse(reply))
         result = verify(seg, cand, glossary) if cand else None
         if cand and result and result.ok:
             return cand, rejected

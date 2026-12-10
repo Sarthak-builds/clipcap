@@ -153,3 +153,26 @@ def test_complete_when_live_key_set_returns_text() -> None:
     live = GeminiLlm(os.environ["CLIPCAP_LLM_MODEL_CLEANUP"], key)
 
     assert live.complete("Reply with one word.", "Say hello.").strip()
+
+
+def test_complete_when_429_without_retry_after_waits_for_the_quota_window() -> None:
+    quota = HttpReply(429, {}, {})
+    http = FakeJsonHttp([quota, quota, ok("fine")])
+    waits: list[float] = []
+    g = GeminiLlm(MODEL, KEY, http=http, sleep=waits.append)
+
+    assert g.complete("s", "u") == "fine"
+    assert waits[0] >= 5.0 and waits[1] > waits[0]
+
+
+def test_complete_waits_the_min_interval_when_two_calls_follow_each_other() -> None:
+    http = FakeJsonHttp([ok("a"), ok("b")])
+    waits: list[float] = []
+    g = GeminiLlm(
+        MODEL, KEY, http=http, sleep=waits.append, min_interval_s=4.0, clock=lambda: 100.0
+    )
+
+    g.complete("s", "u")
+    g.complete("s", "u")
+
+    assert waits == [4.0]

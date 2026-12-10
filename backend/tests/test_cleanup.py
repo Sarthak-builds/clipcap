@@ -116,3 +116,18 @@ def test_llm_cleaner_keeps_raw_text_when_reply_is_invalid() -> None:
     cleaned = LlmCleaner(llm).clean(raw)
 
     assert cleaned == raw
+
+
+def test_cleanup_segment_keeps_raw_text_when_the_llm_request_fails() -> None:
+    from app.adapters.llm import LlmRequestError
+
+    class DownLlm:
+        def complete(self, system: str, user: str) -> str:
+            raise LlmRequestError("Gemini request failed with status 429")
+
+    seg = _seg(["yeh", "video", "accha"])
+
+    out = cleanup_segment(seg, "romanized", [], DownLlm())
+
+    assert out.status == "fallback"
+    assert [w.text for w in out.words] == [w.text for w in seg.words]
