@@ -24,6 +24,8 @@ class Settings(BaseModel):
     link_ttl_s: int = 900
     rate_limit_per_min: int = 60
     redis_url: str = "redis://localhost:6379/0"
+    # Browser origins allowed to call the API (the Next.js editor).
+    cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
     max_attempts: int = 3
     backoff_base_s: float = 1.0
     # USD per million tokens, from config. None = cost is not computed.
@@ -48,6 +50,8 @@ class Settings(BaseModel):
             return env.get(f"CLIPCAP_{name}")
 
         values: dict[str, object] = {}
+        if (v := get("CORS_ORIGINS")) is not None:
+            values["cors_origins"] = tuple(o.strip() for o in v.split(",") if o.strip())
         if (v := get("DATA_DIR")) is not None:
             values["data_dir"] = Path(v)
         if (v := get("MAX_UPLOAD_MB")) is not None:

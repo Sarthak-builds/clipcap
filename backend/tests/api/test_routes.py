@@ -456,3 +456,27 @@ def test_undo_returns_409_when_history_used_up(env: Env) -> None:
 def test_undo_returns_404_when_project_unknown(env: Env) -> None:
     r = env.client.post("/projects/nope/captions/undo", json={"base_revision": 0})
     assert r.status_code == 404
+
+
+def test_cors_preflight_allowed_when_origin_is_the_frontend(env: Env) -> None:
+    r = env.client.options(
+        "/projects",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_cors_preflight_refused_when_origin_is_unknown(env: Env) -> None:
+    r = env.client.options(
+        "/projects",
+        headers={
+            "Origin": "http://evil.example",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert "access-control-allow-origin" not in r.headers
