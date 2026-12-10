@@ -7,13 +7,13 @@ A 4–5 minute screen recording, to be recorded later. Use a video you own or ha
 - `cp .env.example .env`, fill in your keys, then `docker compose --profile langfuse up --build`.
 - Open three windows: terminal, Langfuse (http://localhost:3000), and the API docs (http://localhost:8000/docs).
 - Pick one 2–3 minute Hinglish clip. Test it once first.
-- Set `CLIPFORGE_PRICE_IN_PER_MTOK` and `CLIPFORGE_PRICE_OUT_PER_MTOK` if you want cost on screen.
+- Set `CLIPCAP_PRICE_IN_PER_MTOK` and `CLIPCAP_PRICE_OUT_PER_MTOK` if you want cost on screen.
 
 ## Script
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Show the README title and the architecture diagram. | "ClipForge turns a long video into captioned clips. It is built for Hinglish, where Hindi and English mix in one sentence." |
+| 0:00 | Show the README title and the architecture diagram. | "ClipCap turns a long video into captioned clips. It is built for Hinglish, where Hindi and English mix in one sentence." |
 | 0:30 | Show `docs/eval-reports/`. | "I built the evaluation first. Every number in the README comes from a report in this folder. If a report is missing, the README says *not measured yet*." Show a real report only if one exists. |
 | 1:00 | Upload the clip: `POST /projects` in the API docs. | "The API returns at once. A worker runs the job." |
 | 1:20 | `GET /projects/{id}` until status is `done`. | "Steps are saved one by one. If the worker stops, a re-run skips finished steps and does not pay for ASR twice." |

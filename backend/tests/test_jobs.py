@@ -22,7 +22,7 @@ from tests.fakes import FakeMediaTool, FakeSdk, make_transcript
 PID = "c" * 32
 LLM_ENV = {
     "ANTHROPIC_API_KEY": "k",
-    "CLIPFORGE_LLM_MODEL_CLEANUP": "model-c",
+    "CLIPCAP_LLM_MODEL_CLEANUP": "model-c",
     "WHISPER_MODEL_ID": "w",
 }
 
@@ -58,7 +58,7 @@ class Rig:
 def test_job_fails_at_once_when_hosted_asr_not_opted_in(tmp_path: Path) -> None:
     rig = Rig(tmp_path, hosted=False)
     http = NoHttp()
-    env = {"CLIPFORGE_ASR": "groq", "GROQ_API_KEY": "k", "GROQ_ASR_MODEL_ID": "m"}
+    env = {"CLIPCAP_ASR": "groq", "GROQ_API_KEY": "k", "GROQ_ASR_MODEL_ID": "m"}
 
     status = run_job(PID, env, Settings(), rig.store, rig.media, rig.tool, http=http)
 
@@ -110,7 +110,7 @@ def test_deps_raise_when_flag_on_and_llm_not_configured(tmp_path: Path, flag: st
         build_pipeline_deps(
             {"WHISPER_MODEL_ID": "w"}, settings, rig.store, rig.media, rig.tool, _rec(rig)
         )
-    with pytest.raises(LlmConfigError, match="CLIPFORGE_LLM_MODEL_CLEANUP"):
+    with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_MODEL_CLEANUP"):
         build_pipeline_deps(
             {"WHISPER_MODEL_ID": "w", "ANTHROPIC_API_KEY": "k"},
             settings, rig.store, rig.media, rig.tool, _rec(rig),

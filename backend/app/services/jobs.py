@@ -29,7 +29,7 @@ from app.services.quality_step import LoopQualityStep
 from app.store.base import ProjectRecord, ProjectStatus, Store
 from app.store.media import MediaStore
 
-log = logging.getLogger("clipforge.jobs")
+log = logging.getLogger("clipcap.jobs")
 _MAX_ERROR_CHARS = 300
 
 

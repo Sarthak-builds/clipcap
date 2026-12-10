@@ -1,7 +1,7 @@
 """CLI. Default is fake mode: a scripted model, printed to stdout, never the canonical report.
 
 Run: uv run python -m evals.failure_suite [--live] [--out FILE]
-`--live` needs ANTHROPIC_API_KEY and CLIPFORGE_LLM_MODEL_AGENT. It runs the real agent and
+`--live` needs ANTHROPIC_API_KEY and CLIPCAP_LLM_MODEL_AGENT. It runs the real agent and
 writes docs/eval-reports/failure-modes.md. The guard cases run the same in both modes.
 """
 

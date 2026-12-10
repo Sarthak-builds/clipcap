@@ -36,7 +36,7 @@ from app.services.render.service import RENDER_PATH, RENDER_STATUS
 from app.store.base import ProjectRecord, Store
 from app.store.media import MediaStore, UploadTooLargeError
 
-log = logging.getLogger("clipforge.api")
+log = logging.getLogger("clipcap.api")
 _HEAD_BYTES = 16
 _MAX_NAME = 100
 
@@ -336,7 +336,7 @@ def _agent_or_501(deps: ApiDeps) -> AgentDeps:
         raise HTTPException(
             501,
             "editing agent is not configured: set GEMINI_API_KEY or ANTHROPIC_API_KEY "
-            "and CLIPFORGE_LLM_MODEL_AGENT",
+            "and CLIPCAP_LLM_MODEL_AGENT",
         )
     return deps.agent
 
@@ -398,7 +398,7 @@ def _add_agent_routes(app: FastAPI, deps: ApiDeps) -> None:
 
 
 def create_app(deps: ApiDeps) -> FastAPI:
-    app = FastAPI(title="ClipForge")
+    app = FastAPI(title="ClipCap")
     _add_middleware(app, deps)
     _add_project_routes(app, deps)
     _add_caption_routes(app, deps)

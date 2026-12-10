@@ -58,8 +58,6 @@ def test_pipeline_when_tracer_raises_still_finishes(tmp_path: Path) -> None:
 
 
 def test_settings_reads_prices_when_env_has_them() -> None:
-    s = Settings.from_env(
-        {"CLIPFORGE_PRICE_IN_PER_MTOK": "1.5", "CLIPFORGE_PRICE_OUT_PER_MTOK": "7"}
-    )
+    s = Settings.from_env({"CLIPCAP_PRICE_IN_PER_MTOK": "1.5", "CLIPCAP_PRICE_OUT_PER_MTOK": "7"})
     assert (s.price_in_per_mtok, s.price_out_per_mtok) == (1.5, 7.0)
     assert Settings.from_env({}).price_in_per_mtok is None

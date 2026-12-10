@@ -65,7 +65,7 @@ Build: `tests/render/test_frame_ssim.py`, `parse_ssim`.
 `Style.font` default is `Inter`. Presets use `Montserrat`. The default `Style()` is unchanged.
 
 ## Fonts
-Montserrat, SIL Open Font License 1.1 (OFL). Not bundled. Get it from Google Fonts (https://fonts.google.com/specimen/Montserrat) or https://github.com/JulietaUla/Montserrat. Put `Montserrat-Bold.ttf` etc. in a local dir and pass it as `fonts_dir` (env `CLIPFORGE_FONTS_DIR` for integration tests). Keep the OFL text with any copy. Do not commit the binaries.
+Montserrat, SIL Open Font License 1.1 (OFL). Not bundled. Get it from Google Fonts (https://fonts.google.com/specimen/Montserrat) or https://github.com/JulietaUla/Montserrat. Put `Montserrat-Bold.ttf` etc. in a local dir and pass it as `fonts_dir` (env `CLIPCAP_FONTS_DIR` for integration tests). Keep the OFL text with any copy. Do not commit the binaries.
 
 ## Security notes
 Caption text is untrusted. ASS override tags can move, hide or restyle text, so text never reaches the file unescaped. Golden tests include an injection case. Runner uses an argument list, no shell.

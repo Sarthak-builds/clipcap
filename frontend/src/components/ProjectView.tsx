@@ -76,7 +76,7 @@ export function ProjectView({ id }: { id: string }) {
       <h1>{project.filename}</h1>
       <div role="status" aria-live="polite">
         <EmptyState title={`Status: ${project.status}`}>
-          ClipForge is transcribing the video. This page updates by itself. Long videos take a few
+          ClipCap is transcribing the video. This page updates by itself. Long videos take a few
           minutes.
         </EmptyState>
       </div>

@@ -1,4 +1,4 @@
-# ClipForge stack.
+# ClipCap stack.
 #   docker compose up --build                       api + worker + redis
 #   docker compose --profile langfuse up --build    adds a local Langfuse (tracing UI)
 # Secrets come from `.env` (copy `.env.example`). The langfuse-* defaults below are for
@@ -10,11 +10,11 @@ x-app: &app
     - path: .env
       required: false
   environment: &app-env
-    CLIPFORGE_REDIS_URL: redis://redis:6379/0
-    CLIPFORGE_DATA_DIR: /data
+    CLIPCAP_REDIS_URL: redis://redis:6379/0
+    CLIPCAP_DATA_DIR: /data
     LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
   volumes:
-    - clipforge-data:/data
+    - clipcap-data:/data
   depends_on:
     - redis
 
@@ -26,7 +26,7 @@ services:
 
   worker:
     <<: *app
-    command: ["rq", "worker", "clipforge", "--url", "redis://redis:6379/0"]
+    command: ["rq", "worker", "clipcap", "--url", "redis://redis:6379/0"]
 
   redis:
     image: redis:7-alpine
@@ -98,7 +98,7 @@ services:
       - langfuse-minio-data:/data
 
 volumes:
-  clipforge-data:
+  clipcap-data:
   redis-data:
   langfuse-db-data:
   langfuse-clickhouse-data:

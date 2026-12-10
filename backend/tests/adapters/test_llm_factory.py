@@ -11,7 +11,7 @@ from app.adapters.llm import (
     resolve_provider,
 )
 
-MODELS = {"CLIPFORGE_LLM_MODEL_CLEANUP": "m-c", "CLIPFORGE_LLM_MODEL_AGENT": "m-a"}
+MODELS = {"CLIPCAP_LLM_MODEL_CLEANUP": "m-c", "CLIPCAP_LLM_MODEL_AGENT": "m-a"}
 
 
 @pytest.mark.parametrize(
@@ -23,19 +23,19 @@ MODELS = {"CLIPFORGE_LLM_MODEL_CLEANUP": "m-c", "CLIPFORGE_LLM_MODEL_AGENT": "m-
         ({"GOOGLE_API_KEY": "g"}, "gemini"),
         ({"ANTHROPIC_API_KEY": "a", "GEMINI_API_KEY": "g"}, "anthropic"),
         (
-            {"ANTHROPIC_API_KEY": "a", "GEMINI_API_KEY": "g", "CLIPFORGE_LLM_PROVIDER": "gemini"},
+            {"ANTHROPIC_API_KEY": "a", "GEMINI_API_KEY": "g", "CLIPCAP_LLM_PROVIDER": "gemini"},
             "gemini",
         ),
         (
             {
                 "ANTHROPIC_API_KEY": "a",
                 "GEMINI_API_KEY": "g",
-                "CLIPFORGE_LLM_PROVIDER": "anthropic",
+                "CLIPCAP_LLM_PROVIDER": "anthropic",
             },
             "anthropic",
         ),
-        ({"GEMINI_API_KEY": "g", "CLIPFORGE_LLM_PROVIDER": "anthropic"}, None),
-        ({"ANTHROPIC_API_KEY": "a", "CLIPFORGE_LLM_PROVIDER": "gemini"}, None),
+        ({"GEMINI_API_KEY": "g", "CLIPCAP_LLM_PROVIDER": "anthropic"}, None),
+        ({"ANTHROPIC_API_KEY": "a", "CLIPCAP_LLM_PROVIDER": "gemini"}, None),
     ],
 )
 def test_resolve_provider_when_env_given_follows_matrix(
@@ -45,8 +45,8 @@ def test_resolve_provider_when_env_given_follows_matrix(
 
 
 def test_resolve_provider_when_provider_unknown_raises() -> None:
-    with pytest.raises(LlmConfigError, match="CLIPFORGE_LLM_PROVIDER"):
-        resolve_provider({"CLIPFORGE_LLM_PROVIDER": "openai"})
+    with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_PROVIDER"):
+        resolve_provider({"CLIPCAP_LLM_PROVIDER": "openai"})
 
 
 def test_build_llm_when_gemini_selected_returns_gemini_with_task_model() -> None:
@@ -67,5 +67,5 @@ def test_build_llm_when_no_key_raises_config_error() -> None:
 
 
 def test_build_llm_when_model_missing_raises_config_error() -> None:
-    with pytest.raises(LlmConfigError, match="CLIPFORGE_LLM_MODEL_CLEANUP"):
+    with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_MODEL_CLEANUP"):
         build_llm("cleanup", {"GEMINI_API_KEY": "g"}, TokenBudget(10))

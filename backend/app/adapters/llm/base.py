@@ -47,7 +47,7 @@ class TokenBudget:
 
 def model_for(task: str, env: Mapping[str, str]) -> str:
     """Read the model ID for a task from env. IDs are never hard-coded."""
-    key = f"CLIPFORGE_LLM_MODEL_{task.upper()}"
+    key = f"CLIPCAP_LLM_MODEL_{task.upper()}"
     value = env.get(key)
     if not value:
         raise LlmConfigError(f"{key} is not set")

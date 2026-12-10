@@ -150,6 +150,6 @@ def test_complete_when_live_key_set_returns_text() -> None:
     import os
 
     key = os.environ.get("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"]
-    live = GeminiLlm(os.environ["CLIPFORGE_LLM_MODEL_CLEANUP"], key)
+    live = GeminiLlm(os.environ["CLIPCAP_LLM_MODEL_CLEANUP"], key)
 
     assert live.complete("Reply with one word.", "Say hello.").strip()

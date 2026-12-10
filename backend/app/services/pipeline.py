@@ -21,7 +21,7 @@ from app.services.render.presets import PRESETS
 from app.store.base import ProjectRecord, ProjectStatus, StepState, Store
 from app.store.media import MediaStore
 
-log = logging.getLogger("clipforge.pipeline")
+log = logging.getLogger("clipcap.pipeline")
 
 STEPS = ("extract_audio", "transcribe", "cleanup", "build_caption", "segment")
 _MAX_ERROR_CHARS = 300

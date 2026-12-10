@@ -45,7 +45,7 @@ class Settings(BaseModel):
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Self:
         def get(name: str) -> str | None:
-            return env.get(f"CLIPFORGE_{name}")
+            return env.get(f"CLIPCAP_{name}")
 
         values: dict[str, object] = {}
         if (v := get("DATA_DIR")) is not None:

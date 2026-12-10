@@ -67,7 +67,7 @@ Build: `evals/run_clips.py`. Needs hand-picked ranges file and Caption JSON per 
 ## Security notes
 - Transcript text is data in the clip prompt: DATA block, `<` escaped, reply parsed as JSON only, never executed.
 - The cost cap uses `TokenBudget`. A capped run keeps raw text.
-- No model ID in code. Eval reads `CLIPFORGE_LLM_MODEL_CLIPS`.
+- No model ID in code. Eval reads `CLIPCAP_LLM_MODEL_CLIPS`.
 
 ## Eval impact
 Adds IoU vs hand-picked ranges and mid-sentence cut rate (§11). Loop retry count and cost go to the trace. No value is reported until real reviewed data exists.
@@ -93,5 +93,5 @@ Pass rules: wrong tool = right tool in the first 3 calls; bad args = recovers or
 
 ### 8.7 Report and live mode — AI
 Tests: 1. test_render_report_when_fake_mode_labels_guards_only 2. test_render_report_when_fake_mode_omits_tokens_and_latency 3. test_render_report_lists_pass_rate_per_category 4. test_main_when_fake_mode_targets_canonical_report_refuses 5. test_main_when_live_and_no_api_key_exits_1 6. test_main_when_live_and_no_model_exits_1
-Build: `evals/failure_suite/report.py`, `__main__.py`. Default is fake mode: it prints to stdout. Label: `fake-agent: validates guards only`. It never writes `docs/eval-reports/failure-modes.md`. `--live` needs `ANTHROPIC_API_KEY` and `CLIPFORGE_LLM_MODEL_AGENT`; it runs the real agent and writes the report with tokens and latency. No before/after table until two real runs exist.
+Build: `evals/failure_suite/report.py`, `__main__.py`. Default is fake mode: it prints to stdout. Label: `fake-agent: validates guards only`. It never writes `docs/eval-reports/failure-modes.md`. `--live` needs `ANTHROPIC_API_KEY` and `CLIPCAP_LLM_MODEL_AGENT`; it runs the real agent and writes the report with tokens and latency. No before/after table until two real runs exist.
 Done when: [ ] criteria pass · [ ] CI green · [ ] a real `--live` run is made by the user (not part of this PR).

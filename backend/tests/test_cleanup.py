@@ -52,16 +52,16 @@ def test_cleanup_when_verifier_fails_twice_falls_back() -> None:
 
 
 def test_cleanup_when_glossary_term_dropped_falls_back() -> None:
-    seg = _seg(["use", "ClipForge"])
-    gl = [GlossaryEntry(term="ClipForge")]
+    seg = _seg(["use", "ClipCap"])
+    gl = [GlossaryEntry(term="ClipCap")]
     llm = FakeLlm([_reply(["use", "clip"]), _reply(["use", "clip"])])
     assert cleanup_segment(seg, "romanized", gl, llm).status == "fallback"
 
 
 def test_cleanup_when_glossary_given_prompt_lists_terms() -> None:
     llm = FakeLlm([_reply(["a"])])
-    cleanup_segment(_seg(["a"]), "romanized", [GlossaryEntry(term="ClipForge")], llm)
-    assert "ClipForge" in llm.calls[0][0]
+    cleanup_segment(_seg(["a"]), "romanized", [GlossaryEntry(term="ClipCap")], llm)
+    assert "ClipCap" in llm.calls[0][0]
 
 
 def test_cleanup_when_text_holds_injection_keeps_it_as_data_and_output_verifies() -> None:

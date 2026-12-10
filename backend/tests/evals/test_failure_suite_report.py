@@ -72,7 +72,7 @@ def test_main_when_live_and_no_api_key_exits_1(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setenv("CLIPFORGE_LLM_MODEL_AGENT", "m-1")
+    monkeypatch.setenv("CLIPCAP_LLM_MODEL_AGENT", "m-1")
     assert main(["--live", "--out", str(tmp_path / "r.md")]) == 1
     assert not (tmp_path / "r.md").exists()
 
@@ -81,6 +81,6 @@ def test_main_when_live_and_no_model_exits_1(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
-    monkeypatch.delenv("CLIPFORGE_LLM_MODEL_AGENT", raising=False)
+    monkeypatch.delenv("CLIPCAP_LLM_MODEL_AGENT", raising=False)
     assert main(["--live", "--out", str(tmp_path / "r.md")]) == 1
     assert not (tmp_path / "r.md").exists()

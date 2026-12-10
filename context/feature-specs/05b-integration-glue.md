@@ -36,7 +36,7 @@ Out: real FFmpeg runs (integration only), frontend, Langfuse (09), new presets, 
 - Given a finished render, when `GET /export?format=mp4` has a valid signature, then the file is returned; a bad signature gives 403; an unfinished render gives 409.
 - Given a failed render, when the project is read, then `render_status` is `failed` and the error is stored.
 - Given `ANTHROPIC_API_KEY` is not set, when `POST /chat`, then 501 with a clear message.
-- Given `ANTHROPIC_API_KEY` and `CLIPFORGE_LLM_MODEL_AGENT` are set, when the app is built, then `/chat` runs the LangGraph agent with the Claude adapter and the token cap from settings.
+- Given `ANTHROPIC_API_KEY` and `CLIPCAP_LLM_MODEL_AGENT` are set, when the app is built, then `/chat` runs the LangGraph agent with the Claude adapter and the token cap from settings.
 - Given `ANTHROPIC_API_KEY` is set and the model id is missing, when the app is built, then a config error names the missing variable.
 - Given `cleanup_enabled` is off (default), when the pipeline runs, then no LLM call happens.
 - Given `cleanup_enabled` is on, when the pipeline runs, then the verifier-gated cleanup text is in the Caption.

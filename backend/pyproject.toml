@@ -1,7 +1,7 @@
 [project]
-name = "clipforge"
+name = "clipcap"
 version = "0.1.0"
-description = "ClipForge backend: Hinglish captions, MCP editing, evals."
+description = "ClipCap backend: Hinglish captions, MCP editing, evals."
 requires-python = ">=3.12,<3.13"
 dependencies = ["pydantic>=2.7"]
 

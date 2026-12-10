@@ -11,7 +11,7 @@ from app.adapters.transcriber.hosted import Json
 from app.adapters.transcriber.sarvam import SarvamTranscriber
 
 HOSTED_ENV = {
-    "CLIPFORGE_ASR": "groq",
+    "CLIPCAP_ASR": "groq",
     "GROQ_API_KEY": "k",
     "GROQ_ASR_MODEL_ID": "m",
 }
@@ -43,7 +43,7 @@ def test_factory_builds_hosted_when_opted_in() -> None:
 
 
 def test_factory_builds_sarvam_when_opted_in() -> None:
-    env = {"CLIPFORGE_ASR": "sarvam", "SARVAM_API_KEY": "k", "SARVAM_ASR_MODEL_ID": "m"}
+    env = {"CLIPCAP_ASR": "sarvam", "SARVAM_API_KEY": "k", "SARVAM_ASR_MODEL_ID": "m"}
 
     assert isinstance(build_transcriber(env, True, http=NoHttp()), SarvamTranscriber)
 
@@ -62,4 +62,4 @@ def test_factory_ignores_opt_in_when_local() -> None:
 
 def test_factory_raises_when_asr_name_unknown() -> None:
     with pytest.raises(ValueError, match="unknown"):
-        build_transcriber({"CLIPFORGE_ASR": "nope"}, hosted_opt_in=False)
+        build_transcriber({"CLIPCAP_ASR": "nope"}, hosted_opt_in=False)

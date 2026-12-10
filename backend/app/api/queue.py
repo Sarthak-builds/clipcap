@@ -42,7 +42,7 @@ class RqQueue:
         self._queue = queue
 
     @classmethod
-    def from_url(cls, redis_url: str, name: str = "clipforge") -> "RqQueue":
+    def from_url(cls, redis_url: str, name: str = "clipcap") -> "RqQueue":
         # Lazy imports: the optional `api` extra is not needed for core CI.
         from redis import Redis
         from rq import Queue

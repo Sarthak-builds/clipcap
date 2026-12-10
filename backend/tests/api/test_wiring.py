@@ -20,7 +20,7 @@ from app.store.media import LocalMediaStore  # noqa: E402
 from tests.fakes import FakeMediaTool, FakeSdk  # noqa: E402
 from tests.mcp.helpers import PID, Rig  # noqa: E402
 
-KEYED = {"ANTHROPIC_API_KEY": "k", "CLIPFORGE_LLM_MODEL_AGENT": "model-x"}  # noqa: S106
+KEYED = {"ANTHROPIC_API_KEY": "k", "CLIPCAP_LLM_MODEL_AGENT": "model-x"}  # noqa: S106
 EDIT = json.dumps({"tool": "edit_caption", "args": {"segment_id": "s0", "text": "namaste doston"}})
 
 
@@ -29,7 +29,7 @@ def test_agent_is_none_when_api_key_missing() -> None:
 
 
 def test_agent_config_error_when_model_missing() -> None:
-    with pytest.raises(LlmConfigError, match="CLIPFORGE_LLM_MODEL_AGENT"):
+    with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_MODEL_AGENT"):
         build_agent_deps({"ANTHROPIC_API_KEY": "k"}, Settings())
 
 
@@ -90,6 +90,6 @@ def test_agent_uses_given_gate_when_provided() -> None:
 
 
 def test_agent_wired_when_only_gemini_key_set() -> None:
-    env = {"GEMINI_API_KEY": "g", "CLIPFORGE_LLM_MODEL_AGENT": "model-x"}
+    env = {"GEMINI_API_KEY": "g", "CLIPCAP_LLM_MODEL_AGENT": "model-x"}
 
     assert build_agent_deps(env, Settings()) is not None

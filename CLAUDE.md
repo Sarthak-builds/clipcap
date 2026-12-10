@@ -8,7 +8,7 @@ Always talk in ASD-STE100 simplified technical english and say only what needs t
 
 ## 2. Project
 
-ClipForge (repo `clipcap`) turns a long video into captioned vertical clips. Edge: Hinglish accuracy, and chat-based caption editing through an MCP server with approvable diffs. It is a resume project for an AI Engineer role: eval, MCP, LangGraph and tracing are core, never cut.
+ClipCap (repo `clipcap`) turns a long video into captioned vertical clips. Edge: Hinglish accuracy, and chat-based caption editing through an MCP server with approvable diffs. It is a resume project for an AI Engineer role: eval, MCP, LangGraph and tracing are core, never cut.
 
 Build order: layer phases `00`..`09`, one branch each (`phase/NN-name`). Eval first. See `context/project-overview.md` for the phase table.
 
@@ -33,7 +33,7 @@ Session start: read `context/progress-tracker.md` + the active spec only. Read t
 
 - Backend: Python 3.12 (pinned with `uv`), FastAPI, Pydantic, SQLite, local disk. RQ + Redis (Docker) from phase 05.
 - ASR: faster-whisper `large-v3` (int8, local default), one licensed Hinglish fine-tune, Groq, Sarvam (hosted = opt-in). All behind one `Transcriber` interface.
-- LLM: Gemini (free key, REST) or Claude API, one `Llm` Protocol, switch with `CLIPFORGE_LLM_PROVIDER` (ADR 0006). Used for cleanup, clip scoring, agent. Orchestration: LangGraph. Agent tools: official MCP SDK. Tracing: Langfuse.
+- LLM: Gemini (free key, REST) or Claude API, one `Llm` Protocol, switch with `CLIPCAP_LLM_PROVIDER` (ADR 0006). Used for cleanup, clip scoring, agent. Orchestration: LangGraph. Agent tools: official MCP SDK. Tracing: Langfuse.
 - Media: FFmpeg, ASS subtitles. Frontend: Next.js (minimal editor).
 - Layout: `backend/`, `frontend/`. Details: `architecture.md` §1.
 
