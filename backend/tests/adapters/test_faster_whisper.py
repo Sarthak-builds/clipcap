@@ -154,3 +154,32 @@ def test_from_env_reads_the_initial_prompt_when_env_has_one() -> None:
     )
 
     assert adapter.initial_prompt == "names here"
+
+
+def test_from_env_loads_with_device_and_compute_type_when_env_sets_them() -> None:
+    calls: list[tuple[str, str, str]] = []
+
+    def loader(model_id: str, device: str, compute_type: str) -> FakeModel:
+        calls.append((model_id, device, compute_type))
+        return FakeModel([], {})
+
+    adapter = FasterWhisperTranscriber.from_env(
+        {"WHISPER_MODEL_ID": "m", "WHISPER_DEVICE": "cuda", "WHISPER_COMPUTE_TYPE": "int8_float16"},
+        loader=loader,
+    )
+    adapter.transcribe(Path("a.wav"), "hi")
+
+    assert calls == [("m", "cuda", "int8_float16")]
+
+
+def test_from_env_defaults_to_auto_device_and_int8_when_env_has_neither() -> None:
+    calls: list[tuple[str, str, str]] = []
+
+    def loader(model_id: str, device: str, compute_type: str) -> FakeModel:
+        calls.append((model_id, device, compute_type))
+        return FakeModel([], {})
+
+    adapter = FasterWhisperTranscriber.from_env({"WHISPER_MODEL_ID": "m"}, loader=loader)
+    adapter.transcribe(Path("a.wav"), "hi")
+
+    assert calls == [("m", "auto", "int8")]
