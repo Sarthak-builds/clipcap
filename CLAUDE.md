@@ -127,6 +127,7 @@ Vendored in `.claude/skills/`. No plugins.
 | `research` | Check a fact against primary sources |
 | `handoff` | End a session cleanly |
 | `frontend-design`, `prototype` | UI work (phase 06) |
+| `web-design-guidelines`, `react-best-practices`, `composition-patterns`, `react-view-transitions` | Vercel skills (vendored from `vercel-labs/agent-skills`): review UI against web interface rules, React/Next.js performance, component APIs, view transitions |
 
 ## 12. Agent skills
 
