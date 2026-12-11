@@ -47,8 +47,28 @@ class WhisperModelLike(Protocol):
     ) -> tuple[Iterable[RawSegment], object]: ...
 
 
+def _register_cuda_dlls() -> None:
+    """Windows: make the pip CUDA libraries (extra `gpu`) visible to CTranslate2.
+
+    No-op elsewhere, and when the extra is not installed (CPU use, or system CUDA).
+    """
+    if os.name != "nt":
+        return
+    for pkg in ("nvidia.cublas", "nvidia.cudnn"):
+        try:
+            module = importlib.import_module(pkg)
+        except ImportError:
+            continue
+        for base in list(getattr(module, "__path__", [])):
+            dll_dir = os.path.join(str(base), "bin")
+            if os.path.isdir(dll_dir):
+                os.add_dll_directory(dll_dir)
+                os.environ["PATH"] = dll_dir + os.pathsep + os.environ.get("PATH", "")
+
+
 def load_whisper_model(model_id: str, device: str, compute_type: str) -> WhisperModelLike:
     """Build a real faster-whisper model. Fails with a clear message if the extra is missing."""
+    _register_cuda_dlls()
     try:
         module = importlib.import_module("faster_whisper")
     except ImportError as exc:
@@ -91,13 +111,22 @@ class FasterWhisperTranscriber:
         self.initial_prompt = initial_prompt
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None, device: str = "auto") -> Self:
+    def from_env(
+        cls,
+        env: Mapping[str, str] | None = None,
+        device: str = "auto",
+        loader: Callable[[str, str, str], WhisperModelLike] | None = None,
+    ) -> Self:
+        """WHISPER_DEVICE (auto|cpu|cuda) and WHISPER_COMPUTE_TYPE (int8, int8_float16, ...)."""
         source = os.environ if env is None else env
         model_id = source.get(cls.model_env_var)
         if not model_id:
             raise ValueError(f"{cls.model_env_var} is not set")
+        chosen_device = source.get("WHISPER_DEVICE") or device
+        compute_type = source.get("WHISPER_COMPUTE_TYPE") or "int8"
+        load = loader or load_whisper_model
         prompt = source.get("WHISPER_INITIAL_PROMPT") or None
-        return cls(lambda: load_whisper_model(model_id, device, "int8"), initial_prompt=prompt)
+        return cls(lambda: load(model_id, chosen_device, compute_type), initial_prompt=prompt)
 
     def transcribe(self, wav: Path, language: Lang) -> Transcript:
         if self._model is None:

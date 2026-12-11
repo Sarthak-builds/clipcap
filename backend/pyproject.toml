@@ -8,6 +8,8 @@ dependencies = ["pydantic>=2.7"]
 [project.optional-dependencies]
 # av<17: newer PyAV removed the `metadata_errors` argument that faster-whisper passes.
 asr = ["faster-whisper", "av<17"]
+# CUDA 12 libraries for GPU speech recognition on Windows (about 1.2 GB). Optional.
+gpu = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12"]
 hosted = ["httpx"]
 api = ["fastapi>=0.115", "httpx2", "python-multipart", "redis>=5", "rq>=1.16"]
 llm = ["anthropic"]
