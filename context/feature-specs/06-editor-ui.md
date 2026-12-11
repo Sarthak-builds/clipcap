@@ -68,6 +68,21 @@ Tests: test_diff_view_shows_before_after_when_edit_word_text · test_diff_view_h
 ### 6.5 States
 Loading, empty, error screens; stale banner; focus; responsive layout. Checked by `tsc` + manual run (no DOM tests).
 
+### 6.6 Redesign: landing, themes, three-column editor
+Design source: `context/design.md` (Geist, light + dark, plnty.app-style landing as inspiration only). New dependency: `geist` (approved by the user: Vercel's design system).
+Scope: landing page at `/`; upload moves to `/upload` (same client logic, plus drag and drop); theme toggle (system / light / dark) with no flash; editor layout LEFT captions, CENTER video, RIGHT chat; API client and generated types untouched.
+Out: a script-change control (the API has no op for it: the editor shows the script as a read-only chip), mp4 export (no link in the API: SRT and VTT only), any fake logos, quotes or numbers.
+Pure logic under test (vitest): `lib/theme.ts` (resolve, parse, next choice) and `lib/upload.ts` (file validation, drop handling).
+Tests: test_theme_resolves_system_to_media_query_when_no_choice · test_theme_ignores_invalid_stored_value · test_theme_cycle_order · test_upload_accepts_mp4_and_mov · test_upload_rejects_other_types_with_fix_hint.
+Criteria:
+- Given no stored choice, then the theme follows `prefers-color-scheme`; given a stored choice, it wins and no flash occurs on load.
+- Given `localStorage` throws, then the page still renders and the toggle still works for the session.
+- Given the landing page, then it shows only real content: no logos, quotes, counts or activity.
+- Given width >= 1024 px, then the editor shows captions left, video centre, chat right; below 1024 px, video first then Captions / Chat tabs; no horizontal scroll at 375 px.
+- Given both themes, then text, muted text and the yellow signal meet WCAG AA on their backgrounds.
+- Given `prefers-reduced-motion`, then no animation or transition runs.
+- Given a video dropped on the upload zone, then it is validated like a picked file.
+
 ## Interfaces
 `ApiClient { uploadVideo, getProject, patchCaptions, chat, getDiff, approveDiff, rejectDiff, undo, videoUrl }` · pure `lib/*` modules · `EditorSession` (state + actions, takes an `ApiClient`).
 

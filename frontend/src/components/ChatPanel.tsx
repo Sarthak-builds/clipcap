@@ -16,7 +16,7 @@ export function ChatPanel({ session, state }: { session: EditorSession; state: S
   };
   return (
     <>
-      <div className="panel__body" aria-live="polite">
+      <div className="chat__log pane__scroll" aria-live="polite">
         {state.chat.length === 0 ? (
           <EmptyState title="Ask for a caption change">
             Try: "Fix the spelling of every low-confidence word." The agent proposes a change. You
@@ -35,7 +35,7 @@ export function ChatPanel({ session, state }: { session: EditorSession; state: S
         )}
         {state.chatBusy ? (
           <p className="muted" role="status">
-            The agent is working…
+            {"The agent is working…"}
           </p>
         ) : null}
       </div>
@@ -54,12 +54,12 @@ export function ChatPanel({ session, state }: { session: EditorSession; state: S
           className="field"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ask for a change"
+          placeholder={"Ask for a change…"}
           autoComplete="off"
         />
         <button
           type="submit"
-          className="btn btn--primary"
+          className="pill pill--primary pill--sm"
           disabled={state.chatBusy || !draft.trim()}
         >
           Send
@@ -88,7 +88,7 @@ function Message(props: {
             ? diffView(props.caption, m.diff.diff).map((row) => (
                 <div key={row.key} className="diff__row">
                   <div>
-                    <div className="diff__label">Before · {row.label}</div>
+                    <div className="diff__label">Before, {row.label}</div>
                     <div className="diff__side diff__side--before">{row.before}</div>
                   </div>
                   <div>
@@ -128,7 +128,7 @@ function DiffActions(props: {
     <div className="row">
       <button
         type="button"
-        className="btn btn--primary"
+        className="pill pill--primary pill--sm"
         disabled={props.busy}
         onClick={() => void props.session.approve(props.id)}
       >
@@ -136,7 +136,7 @@ function DiffActions(props: {
       </button>
       <button
         type="button"
-        className="btn btn--danger"
+        className="pill pill--danger pill--sm"
         disabled={props.busy}
         onClick={() => props.session.reject(props.id)}
       >

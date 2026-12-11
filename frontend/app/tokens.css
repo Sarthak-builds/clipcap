@@ -1,70 +1,105 @@
 /* Design tokens. Source of truth: context/design.md. Raw colours live only in this file. */
 :root {
-  --surface: #f2f4f6;
+  color-scheme: light;
+  --surface: #f8f8f8;
   --surface-raised: #ffffff;
-  --surface-sunken: #e6eaee;
-  --border: #c5ccd3;
-  --text: #12171c;
-  --text-muted: #4a5560;
-  --accent: #0a6b73;
-  --accent-text: #ffffff;
-  --accent-tint: #d6eef0;
-  --warn-bg: #fff1cc;
-  --warn-line: #8a5a00;
-  --danger: #a61e22;
-  --focus: #0a6b73;
+  --surface-sunken: #efefee;
+  --border: rgb(0 0 0 / 0.1);
+  --border-strong: rgb(0 0 0 / 0.25);
+  --text: #1a1a19;
+  --text-muted: #5f5f5c;
+  --text-subtle: #737373;
+  --action: #1a1a19;
+  --action-text: #f8f8f8;
+  --signal: #ffd60a;
+  --signal-text: #1a1a19;
+  --signal-ink: #7a5c00;
+  --signal-tint: rgb(255 214 10 / 0.28);
+  --danger: #b3261e;
+  --add-tint: rgb(0 112 243 / 0.1);
+  --focus: #0070f3;
   --overlay-scrim: rgb(0 0 0 / 0.55);
+  --video-bg: #000000;
+  --video-scene: linear-gradient(160deg, #2b3a55 0%, #1a1f2e 45%, #3a2a2a 100%);
+  --video-text: #ededed;
+  --video-white: #ffffff;
+  --shadow-frame: 0 24px 64px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
+  --nav-bg: rgb(248 248 248 / 0.72);
 
-  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: var(--font-geist-mono), ui-monospace, "Cascadia Mono", Menlo, monospace;
   --text-xs: 12px;
   --text-sm: 14px;
   --text-md: 16px;
   --text-lg: 20px;
   --text-xl: 28px;
+  --text-display: clamp(48px, 8vw, 112px);
+  --text-section: clamp(40px, 6vw, 80px);
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-0: 4px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --space-8: 96px;
+  --space-9: 120px;
+  --container: 1280px;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --shadow-raised: 0 4px 16px rgb(0 0 0 / 0.14);
-  --motion: 150ms;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion: 180ms;
+  --nav-h: 80px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface: #0f1317;
-    --surface-raised: #171c22;
-    --surface-sunken: #0a0d10;
-    --border: #2c343d;
-    --text: #e8ecf0;
-    --text-muted: #9aa6b2;
-    --accent: #4fc3cc;
-    --accent-text: #06191b;
-    --accent-tint: #123a3e;
-    --warn-bg: #3a2e0b;
-    --warn-line: #f0b429;
+    color-scheme: dark;
+    --surface: #000000;
+    --surface-raised: #0a0a0a;
+    --surface-sunken: #111111;
+    --border: rgb(255 255 255 / 0.1);
+    --border-strong: rgb(255 255 255 / 0.25);
+    --text: #ededed;
+    --text-muted: #a1a1a1;
+    --text-subtle: #8f8f8f;
+    --action: #ffffff;
+    --action-text: #000000;
+    --signal-text: #000000;
+    --signal-ink: #ffd60a;
+    --signal-tint: rgb(255 214 10 / 0.16);
     --danger: #ff8a8d;
-    --focus: #4fc3cc;
+    --add-tint: rgb(0 112 243 / 0.22);
+    --focus: #52a8ff;
+    --shadow-frame: 0 24px 64px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+    --nav-bg: rgb(0 0 0 / 0.6);
   }
 }
 
 :root[data-theme="dark"] {
-  --surface: #0f1317;
-  --surface-raised: #171c22;
-  --surface-sunken: #0a0d10;
-  --border: #2c343d;
-  --text: #e8ecf0;
-  --text-muted: #9aa6b2;
-  --accent: #4fc3cc;
-  --accent-text: #06191b;
-  --accent-tint: #123a3e;
-  --warn-bg: #3a2e0b;
-  --warn-line: #f0b429;
+  color-scheme: dark;
+  --surface: #000000;
+  --surface-raised: #0a0a0a;
+  --surface-sunken: #111111;
+  --border: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.25);
+  --text: #ededed;
+  --text-muted: #a1a1a1;
+  --text-subtle: #8f8f8f;
+  --action: #ffffff;
+  --action-text: #000000;
+  --signal-text: #000000;
+  --signal-ink: #ffd60a;
+  --signal-tint: rgb(255 214 10 / 0.16);
   --danger: #ff8a8d;
-  --focus: #4fc3cc;
+  --add-tint: rgb(0 112 243 / 0.22);
+  --focus: #52a8ff;
+  --shadow-frame: 0 24px 64px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --nav-bg: rgb(0 0 0 / 0.6);
 }

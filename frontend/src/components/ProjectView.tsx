@@ -1,13 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Project } from "../api/types";
 import { API_BASE, apiClient } from "./clientProvider";
 import { Editor } from "./Editor";
+import { SiteNav } from "./SiteNav";
 import { EmptyState, ErrorState, LoadingRows } from "./StateViews";
 
 const POLL_MS = 2000;
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <SiteNav />
+      <main id="main" className="page page--upload">
+        {children}
+      </main>
+    </>
+  );
+}
 
 type Load =
   | { kind: "loading" }
@@ -40,39 +52,41 @@ export function ProjectView({ id }: { id: string }) {
 
   if (load.kind === "loading") {
     return (
-      <main className="page">
+      <Shell>
         <LoadingRows label="Loading project" />
-      </main>
+      </Shell>
     );
   }
   if (load.kind === "error") {
     return (
-      <main className="page">
+      <Shell>
         <ErrorState
           title="Project not available"
           detail={load.detail}
           onRetry={() => void fetchOnce()}
         />
-      </main>
+      </Shell>
     );
   }
   const { project } = load;
   if (project.status === "failed") {
     return (
-      <main className="page">
+      <Shell>
         <ErrorState
           title="Captioning failed"
           detail={project.error ?? "The job stopped without a reason. Upload the video again."}
         />
-        <Link href="/">Upload another video</Link>
-      </main>
+        <Link className="pill pill--outline" href="/upload">
+          Upload another video
+        </Link>
+      </Shell>
     );
   }
   if (project.caption) {
     return <Editor client={apiClient} project={project} apiBase={API_BASE} />;
   }
   return (
-    <main className="page">
+    <Shell>
       <h1>{project.filename}</h1>
       <div role="status" aria-live="polite">
         <EmptyState title={`Status: ${project.status}`}>
@@ -80,6 +94,6 @@ export function ProjectView({ id }: { id: string }) {
           minutes.
         </EmptyState>
       </div>
-    </main>
+    </Shell>
   );
 }

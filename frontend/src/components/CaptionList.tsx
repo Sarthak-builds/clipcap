@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Segment, Word } from "../api/types";
 import { DEFAULT_LOW_CONF, isLowConfidence } from "../lib/edits";
 import { activeWordId } from "../lib/overlay";
@@ -64,11 +64,20 @@ function SegmentRow(p: RowProps) {
   const nowId = active ? activeWordId(seg, p.time) : undefined;
   const hasLow = seg.words.some((w) => isLowConfidence(w, DEFAULT_LOW_CONF));
   const editedWord = seg.words.find((w) => w.id === p.editing);
+  const ref = useRef<HTMLLIElement>(null);
+  // The active line follows playback. "nearest" avoids a jump when it is already visible.
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   return (
-    <li className="cap" data-active={active}>
+    <li ref={ref} className="cap" data-active={active}>
       <div className="cap__head">
-        <button type="button" className="btn btn--small" onClick={() => p.onSeek(seg.start)}>
-          <span className="tnum">{formatTime(seg.start)}</span>
+        <button
+          type="button"
+          className="pill pill--outline pill--xs"
+          onClick={() => p.onSeek(seg.start)}
+        >
+          <span className="mono">{formatTime(seg.start)}</span>
           <span className="sr-only"> Jump to this line</span>
         </button>
         {hasLow ? <span className="chip chip--warn">Low confidence</span> : null}
@@ -77,8 +86,7 @@ function SegmentRow(p: RowProps) {
         <label>
           <span className="sr-only">Style preset</span>
           <select
-            className="field"
-            style={{ minHeight: 28, width: "auto" }}
+            className="field field--sm"
             value={seg.style_id}
             disabled={p.busy || p.presets.length < 2}
             title={
@@ -97,7 +105,7 @@ function SegmentRow(p: RowProps) {
         </label>
         <button
           type="button"
-          className="btn btn--small"
+          className="pill pill--outline pill--xs"
           disabled={p.busy || p.isLast}
           onClick={() => void session.merge(seg.id)}
         >
@@ -158,7 +166,7 @@ function WordEditor(props: {
 
   return (
     <form
-      className="stack"
+      className="stack stack--sm"
       onSubmit={(e) => {
         e.preventDefault();
         void run(session.editWord(word.id, text));
@@ -176,12 +184,12 @@ function WordEditor(props: {
             autoFocus
           />
         </label>
-        <button type="submit" className="btn btn--small btn--primary" disabled={props.busy}>
+        <button type="submit" className="pill pill--primary pill--xs" disabled={props.busy}>
           Save text
         </button>
         <button
           type="button"
-          className="btn btn--small"
+          className="pill pill--outline pill--xs"
           disabled={props.busy || isFirst}
           title={isFirst ? "The first word cannot start a new line." : undefined}
           onClick={() => void run(session.split(seg.id, word.id))}
@@ -193,7 +201,7 @@ function WordEditor(props: {
         <label className="muted">
           Start (s){" "}
           <input
-            className="word-input tnum"
+            className="word-input mono"
             type="number"
             step="0.01"
             value={start}
@@ -203,7 +211,7 @@ function WordEditor(props: {
         <label className="muted">
           End (s){" "}
           <input
-            className="word-input tnum"
+            className="word-input mono"
             type="number"
             step="0.01"
             value={end}
@@ -212,13 +220,13 @@ function WordEditor(props: {
         </label>
         <button
           type="button"
-          className="btn btn--small"
+          className="pill pill--outline pill--xs"
           disabled={props.busy}
           onClick={() => void run(session.retime(word.id, Number(start), Number(end)))}
         >
           Save timing
         </button>
-        <button type="button" className="btn btn--small" onClick={props.done}>
+        <button type="button" className="pill pill--outline pill--xs" onClick={props.done}>
           Cancel
         </button>
       </div>
