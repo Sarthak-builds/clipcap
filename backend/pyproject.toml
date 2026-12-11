@@ -43,3 +43,10 @@ ignore = ["S101"]
 [tool.pyright]
 typeCheckingMode = "strict"
 include = ["app", "evals", "tests"]
+
+[tool.uv]
+# Make the lock pick CUDA library versions that have wheels for Windows and Linux.
+required-environments = [
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
