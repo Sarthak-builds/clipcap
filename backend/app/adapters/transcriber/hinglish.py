@@ -29,5 +29,6 @@ class HinglishWhisperTranscriber(FasterWhisperTranscriber):
         self,
         model_factory: Callable[[], WhisperModelLike],
         language_map: Mapping[Lang, str] = HINGLISH_LANGUAGE_MAP,
+        initial_prompt: str | None = None,
     ) -> None:
-        super().__init__(model_factory, language_map)
+        super().__init__(model_factory, language_map, initial_prompt)
