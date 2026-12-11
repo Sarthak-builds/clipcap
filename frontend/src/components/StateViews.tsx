@@ -47,7 +47,7 @@ export function ErrorState({
       <h2>{title}</h2>
       <p>{detail}</p>
       {onRetry ? (
-        <button type="button" className="btn" onClick={onRetry}>
+        <button type="button" className="pill pill--outline" onClick={onRetry}>
           Try again
         </button>
       ) : null}
