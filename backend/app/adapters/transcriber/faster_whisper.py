@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, Self, cast
 
+from app.domain.split import split_segment
 from app.domain.transcript import Lang, Transcript, TranscriptSegment, TranscriptWord
 
 MIN_WORD_S = 0.01
@@ -141,5 +142,6 @@ class FasterWhisperTranscriber:
             condition_on_previous_text=False,
             initial_prompt=self.initial_prompt,
         )
-        out = [repair_words(s.words or [], s.start, s.end) for s in segments]
+        repaired = (repair_words(s.words or [], s.start, s.end) for s in segments)
+        out = [piece for seg in repaired for piece in split_segment(seg)]
         return Transcript(language=language, segments=out)
