@@ -36,7 +36,14 @@ class RawSegment:
 
 class WhisperModelLike(Protocol):
     def transcribe(
-        self, audio: str, *, language: str | None, word_timestamps: bool
+        self,
+        audio: str,
+        *,
+        language: str | None,
+        word_timestamps: bool,
+        vad_filter: bool,
+        condition_on_previous_text: bool,
+        initial_prompt: str | None,
     ) -> tuple[Iterable[RawSegment], object]: ...
 
 
@@ -75,10 +82,13 @@ class FasterWhisperTranscriber:
         self,
         model_factory: Callable[[], WhisperModelLike],
         language_map: Mapping[Lang, str] = DEFAULT_LANGUAGE_MAP,
+        initial_prompt: str | None = None,
     ) -> None:
         self._factory = model_factory
         self._model: WhisperModelLike | None = None
         self._language_map = language_map
+        # Optional vocabulary hint: names, numbers and terms the speech is likely to contain.
+        self.initial_prompt = initial_prompt
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, device: str = "auto") -> Self:
@@ -86,13 +96,21 @@ class FasterWhisperTranscriber:
         model_id = source.get(cls.model_env_var)
         if not model_id:
             raise ValueError(f"{cls.model_env_var} is not set")
-        return cls(lambda: load_whisper_model(model_id, device, "int8"))
+        prompt = source.get("WHISPER_INITIAL_PROMPT") or None
+        return cls(lambda: load_whisper_model(model_id, device, "int8"), initial_prompt=prompt)
 
     def transcribe(self, wav: Path, language: Lang) -> Transcript:
         if self._model is None:
             self._model = self._factory()
+        # VAD drops silence and noise-only stretches. Off conditioning stops one bad line
+        # from poisoning the next and stops repeated text (research: docs/research).
         segments, _info = self._model.transcribe(
-            str(wav), language=self._language_map[language], word_timestamps=True
+            str(wav),
+            language=self._language_map[language],
+            word_timestamps=True,
+            vad_filter=True,
+            condition_on_previous_text=False,
+            initial_prompt=self.initial_prompt,
         )
         out = [repair_words(s.words or [], s.start, s.end) for s in segments]
         return Transcript(language=language, segments=out)

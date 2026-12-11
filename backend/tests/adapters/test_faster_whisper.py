@@ -21,9 +21,23 @@ class FakeModel:
     seen: dict[str, object]
 
     def transcribe(
-        self, audio: str, *, language: str | None, word_timestamps: bool
+        self,
+        audio: str,
+        *,
+        language: str | None,
+        word_timestamps: bool,
+        vad_filter: bool,
+        condition_on_previous_text: bool,
+        initial_prompt: str | None,
     ) -> tuple[Iterable[RawSegment], object]:
-        self.seen.update(audio=audio, language=language, word_timestamps=word_timestamps)
+        self.seen.update(
+            audio=audio,
+            language=language,
+            word_timestamps=word_timestamps,
+            vad_filter=vad_filter,
+            condition_on_previous_text=condition_on_previous_text,
+            initial_prompt=initial_prompt,
+        )
         return iter(self.segments), None
 
 
@@ -110,3 +124,33 @@ def test_hinglish_from_env_when_model_id_missing_raises() -> None:
 
 def test_hinglish_license_when_not_verified_is_marked_to_verify() -> None:
     assert HINGLISH_LICENSE_STATUS.startswith("TO VERIFY")
+
+
+def test_transcribe_when_called_filters_silence_and_stops_conditioning_on_previous_text() -> None:
+    adapter, seen = make([])
+
+    adapter.transcribe(Path("a.wav"), "hi")
+
+    assert seen["vad_filter"] is True
+    assert seen["condition_on_previous_text"] is False
+    assert seen["initial_prompt"] is None
+
+
+def test_transcribe_when_prompt_is_set_passes_it_as_initial_prompt() -> None:
+    seen: dict[str, object] = {}
+    model = FakeModel([], seen)
+    adapter = FasterWhisperTranscriber(
+        model_factory=lambda: model, initial_prompt="Article 370, Geneva Convention"
+    )
+
+    adapter.transcribe(Path("a.wav"), "hi")
+
+    assert seen["initial_prompt"] == "Article 370, Geneva Convention"
+
+
+def test_from_env_reads_the_initial_prompt_when_env_has_one() -> None:
+    adapter = FasterWhisperTranscriber.from_env(
+        {"WHISPER_MODEL_ID": "m", "WHISPER_INITIAL_PROMPT": "names here"}
+    )
+
+    assert adapter.initial_prompt == "names here"
