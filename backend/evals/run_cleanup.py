@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.adapters.llm import ClaudeLlm, Llm, TokenBudget, model_for
+from app.config import Settings
 from app.domain.caption import Segment, Word
 from app.domain.transcript import Transcript
 from app.services.cleanup import cleanup_segment_counted
@@ -143,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--transcripts", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("docs/eval-reports/cleanup.md"))
     args = parser.parse_args(argv)
-    model = model_for("cleanup", os.environ)
+    model = model_for("cleanup", Settings.from_env(os.environ).llm)
     llm = ClaudeLlm(model, TokenBudget(DEFAULT_BUDGET_TOKENS))
     try:
         run(args.manifest, args.transcripts, args.out, llm, model, _git_commit())

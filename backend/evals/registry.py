@@ -12,6 +12,7 @@ from app.adapters.transcriber.faster_whisper import FasterWhisperTranscriber
 from app.adapters.transcriber.groq import GroqTranscriber
 from app.adapters.transcriber.hinglish import HinglishWhisperTranscriber
 from app.adapters.transcriber.sarvam import SarvamTranscriber
+from app.config import Settings
 
 
 @dataclass(frozen=True)
@@ -49,14 +50,15 @@ def build_model_entry(name: str, env: Mapping[str, str], allow_hosted: bool) -> 
             f"{name} sends audio to a third party. Pass --allow-hosted to opt in."
         )
     lic, cost = _license(env, name), _cost(env, name)
+    asr = Settings.from_env(env).asr
     if name == "whisper":
-        return ModelEntry(name, FasterWhisperTranscriber.from_env(env), lic, cost)
+        return ModelEntry(name, FasterWhisperTranscriber.from_settings(asr), lic, cost)
     if name == "hinglish":
-        return ModelEntry(name, HinglishWhisperTranscriber.from_env(env), lic, cost)
+        return ModelEntry(name, HinglishWhisperTranscriber.from_settings(asr), lic, cost)
     if name == "groq":
-        return ModelEntry(name, GroqTranscriber.from_env(env, opted_in=True), lic, cost)
+        return ModelEntry(name, GroqTranscriber.from_settings(asr, opted_in=True), lic, cost)
     if name == "sarvam":
-        adapter = SarvamTranscriber.from_env(env, opted_in=True)
+        adapter = SarvamTranscriber.from_settings(asr, opted_in=True)
         return ModelEntry(name, adapter, lic, cost, SARVAM_MAX_AUDIO_S)
     known = ", ".join((*LOCAL_MODELS, *HOSTED_MODELS))
     raise UnknownModelError(f"unknown model {name!r}; known: {known}")

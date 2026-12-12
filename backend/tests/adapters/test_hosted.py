@@ -6,6 +6,7 @@ import pytest
 from app.adapters.transcriber.base import HostedAsrNotEnabledError
 from app.adapters.transcriber.groq import GroqTranscriber
 from app.adapters.transcriber.sarvam import SarvamTranscriber
+from app.config import Settings
 
 type Json = Mapping[str, object]
 
@@ -119,9 +120,11 @@ def test_sarvam_transcribe_when_opted_in_sends_key_header_and_maps_words(wav: Pa
     assert [w.text for w in result.segments[0].words] == ["kya", "hai"]
 
 
-def test_from_env_when_key_missing_raises_without_leaking_values() -> None:
+def test_from_settings_when_key_missing_raises_without_leaking_values() -> None:
     with pytest.raises(ValueError, match="GROQ_API_KEY"):
-        GroqTranscriber.from_env({"GROQ_ASR_MODEL_ID": "m"}, opted_in=True, http=FakeHttp({}))
+        GroqTranscriber.from_settings(
+            Settings.from_env({"GROQ_ASR_MODEL_ID": "m"}).asr, opted_in=True, http=FakeHttp({})
+        )
 
 
 def test_repr_when_adapter_built_hides_api_key() -> None:

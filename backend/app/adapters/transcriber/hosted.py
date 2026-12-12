@@ -66,10 +66,9 @@ def require_opt_in(opted_in: bool, provider: str) -> None:
         )
 
 
-def require_env(env: Mapping[str, str], name: str) -> str:
-    value = env.get(name)
+def require_setting(value: str | None, env_name: str) -> str:
     if not value:
-        raise ValueError(f"{name} is not set")
+        raise ValueError(f"{env_name} is not set")
     return value
 
 

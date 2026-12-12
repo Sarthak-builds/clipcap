@@ -1,6 +1,6 @@
 """Hinglish fine-tune adapter: a faster-whisper-compatible (CTranslate2) fine-tune.
 
-The model id comes from env `HINGLISH_ASR_MODEL_ID`. No id is hard-coded.
+The model id comes from `Settings.asr.hinglish_model_id`. No id is hard-coded.
 
 Candidate found by web search (NOT yet verified against its model card):
   Oriserve/Whisper-Hindi2Hinglish-Prime, CT2 conversion Hub84/faster-whisper-hinglish-prime.
@@ -15,6 +15,7 @@ from app.adapters.transcriber.faster_whisper import (
     FasterWhisperTranscriber,
     WhisperModelLike,
 )
+from app.config import AsrSettings
 from app.domain.transcript import Lang
 
 HINGLISH_LICENSE_STATUS = "TO VERIFY from the model card of the chosen model id"
@@ -24,6 +25,10 @@ HINGLISH_LANGUAGE_MAP: Mapping[Lang, str] = {"hi": "hi", "en": "en", "auto-hingl
 
 class HinglishWhisperTranscriber(FasterWhisperTranscriber):
     model_env_var = "HINGLISH_ASR_MODEL_ID"
+
+    @staticmethod
+    def model_id_of(cfg: AsrSettings) -> str | None:
+        return cfg.hinglish_model_id
 
     def __init__(
         self,

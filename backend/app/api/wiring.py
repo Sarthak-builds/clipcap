@@ -4,7 +4,6 @@ Kept out of `main.py` so tests can build the agent with a fake SDK client.
 """
 
 import logging
-from collections.abc import Mapping
 from typing import Any
 
 from app.adapters.llm import TokenBudget, build_llm, model_for, resolve_provider
@@ -34,7 +33,6 @@ class LogTracer:
 
 
 def build_agent_deps(
-    env: Mapping[str, str],
     settings: Settings,
     diffs: DiffStore | None = None,
     approvals: ApprovalGate | None = None,
@@ -45,9 +43,9 @@ def build_agent_deps(
     A key without `CLIPCAP_LLM_MODEL_AGENT` raises `LlmConfigError`: a half-set
     config should fail at start, not at the first chat message.
     """
-    if resolve_provider(env) is None:
+    if resolve_provider(settings.llm) is None:
         return None
-    model_for("agent", env)  # fail at start when the model is missing
+    model_for("agent", settings.llm)  # fail at start when the model is missing
     gate_diffs = diffs or InMemoryDiffStore()
     gate_approvals = approvals or InMemoryApprovalGate()
     tracer = LogTracer()
@@ -55,7 +53,7 @@ def build_agent_deps(
     def factory(ctx: ToolContext) -> EditingAgent:
         # A new budget per chat message: the cap limits one run, not the process lifetime.
         budget = TokenBudget(settings.agent_token_cap)
-        llm = build_llm("agent", env, budget, client=client)
+        llm = build_llm("agent", settings.llm, budget, client=client)
         return EditingAgent(llm, LocalToolClient(ctx), ctx.approvals, tracer, budget)
 
     return AgentDeps(gate_diffs, gate_approvals, factory)

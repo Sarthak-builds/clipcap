@@ -33,7 +33,6 @@ def run_project_job(project_id: str) -> str:
     try:
         return run_job(
             project_id,
-            os.environ,
             settings,
             store,
             LocalMediaStore(settings.data_dir),

@@ -20,6 +20,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.adapters.llm import ClaudeLlm, Llm, TokenBudget, model_for
+from app.config import Settings
 from app.domain.caption import Caption
 from app.services.clip_finder import FinderConfig, find_clips, is_mid_sentence_cut
 
@@ -147,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     except NoReviewedRangesError as exc:
         print(f"error: {exc}; report not written", file=sys.stderr)
         return 1
-    model = model_for("clips", os.environ)
+    model = model_for("clips", Settings.from_env(os.environ).llm)
     llm = ClaudeLlm(model, TokenBudget(DEFAULT_BUDGET_TOKENS))
     run(entries, args.captions, args.out, llm, model, _git_commit())
     return 0
