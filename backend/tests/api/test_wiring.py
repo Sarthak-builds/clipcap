@@ -20,17 +20,22 @@ from app.store.media import LocalMediaStore  # noqa: E402
 from tests.fakes import FakeMediaTool, FakeSdk  # noqa: E402
 from tests.mcp.helpers import PID, Rig  # noqa: E402
 
+
+def cfg(env: dict[str, str], **over: Any) -> Settings:
+    return Settings.from_env(env).model_copy(update=over)
+
+
 KEYED = {"ANTHROPIC_API_KEY": "k", "CLIPCAP_LLM_MODEL_AGENT": "model-x"}  # noqa: S106
 EDIT = json.dumps({"tool": "edit_caption", "args": {"segment_id": "s0", "text": "namaste doston"}})
 
 
 def test_agent_is_none_when_api_key_missing() -> None:
-    assert build_agent_deps({}, Settings()) is None
+    assert build_agent_deps(cfg({})) is None
 
 
 def test_agent_config_error_when_model_missing() -> None:
     with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_MODEL_AGENT"):
-        build_agent_deps({"ANTHROPIC_API_KEY": "k"}, Settings())
+        build_agent_deps(cfg({"ANTHROPIC_API_KEY": "k"}))
 
 
 def _client(tmp_path: Any, agent: Any, rig: Rig) -> TestClient:
@@ -58,7 +63,7 @@ def test_chat_returns_501_when_agent_not_configured(tmp_path: Any) -> None:
 def test_agent_wired_when_key_and_model_set(tmp_path: Any) -> None:
     rig = Rig()
     sdk = FakeSdk([EDIT])
-    agent = build_agent_deps(KEYED, Settings(agent_token_cap=500), client=sdk)
+    agent = build_agent_deps(cfg(KEYED, agent_token_cap=500), client=sdk)
     assert agent is not None
 
     r = _client(tmp_path, agent, rig).post(f"/projects/{PID}/chat", json={"message": "fix s0"})
@@ -72,7 +77,7 @@ def test_agent_wired_when_key_and_model_set(tmp_path: Any) -> None:
 def test_agent_stops_with_cost_cap_when_token_cap_tiny(tmp_path: Any) -> None:
     rig = Rig()
     sdk = FakeSdk([EDIT])
-    agent = build_agent_deps(KEYED, Settings(agent_token_cap=1), client=sdk)
+    agent = build_agent_deps(cfg(KEYED, agent_token_cap=1), client=sdk)
     assert agent is not None
 
     r = _client(tmp_path, agent, rig).post(f"/projects/{PID}/chat", json={"message": "fix s0"})
@@ -82,7 +87,7 @@ def test_agent_stops_with_cost_cap_when_token_cap_tiny(tmp_path: Any) -> None:
 
 def test_agent_uses_given_gate_when_provided() -> None:
     rig = Rig()
-    agent = build_agent_deps(KEYED, Settings(), rig.diffs, rig.approvals, client=FakeSdk([]))
+    agent = build_agent_deps(cfg(KEYED), rig.diffs, rig.approvals, client=FakeSdk([]))
 
     assert agent is not None
     assert agent.diffs is rig.diffs
@@ -92,4 +97,4 @@ def test_agent_uses_given_gate_when_provided() -> None:
 def test_agent_wired_when_only_gemini_key_set() -> None:
     env = {"GEMINI_API_KEY": "g", "CLIPCAP_LLM_MODEL_AGENT": "model-x"}
 
-    assert build_agent_deps(env, Settings()) is not None
+    assert build_agent_deps(cfg(env)) is not None

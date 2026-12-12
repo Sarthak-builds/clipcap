@@ -30,9 +30,7 @@ def build_app() -> FastAPI:
         limiter=RateLimiter(settings.rate_limit_per_min),
         clock=time.time,
         # Diffs and Approvals live in SQLite, so they survive a restart (ADR 0002).
-        agent=build_agent_deps(
-            os.environ, settings, SqliteDiffStore(store), SqliteApprovalGate(store)
-        ),
+        agent=build_agent_deps(settings, SqliteDiffStore(store), SqliteApprovalGate(store)),
     )
     return create_app(deps)
 

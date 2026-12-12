@@ -11,6 +11,69 @@ _MB = 1024 * 1024
 _TRUE = {"1", "true", "yes", "on"}
 
 
+_MODEL_PREFIX = "CLIPCAP_LLM_MODEL_"
+
+
+class LlmSettings(BaseModel):
+    """LLM provider, keys and per-task model IDs (ADR 0006). Keys never reach repr or logs."""
+
+    model_config = ConfigDict(frozen=True)
+
+    provider: str | None = None  # "gemini" | "anthropic" | None = pick by key; checked at use
+    gemini_key: str = Field(default="", repr=False)
+    anthropic_key: str = Field(default="", repr=False)
+    # Free tier allows few requests per minute: space Gemini calls out.
+    min_interval_s: float = 4.0
+    models: dict[str, str] = Field(default_factory=dict)  # task -> model ID
+
+
+class AsrSettings(BaseModel):
+    """Which speech backend to run, and its model IDs, device and hosted keys (ADR 0004)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    backend: str = "local"  # local | hinglish | groq | sarvam
+    whisper_model_id: str | None = None
+    hinglish_model_id: str | None = None
+    device: str = "auto"
+    compute_type: str = "int8"
+    initial_prompt: str | None = None
+    groq_key: str = Field(default="", repr=False)
+    groq_model_id: str | None = None
+    sarvam_key: str = Field(default="", repr=False)
+    sarvam_model_id: str | None = None
+
+
+def _llm_from_env(env: Mapping[str, str]) -> LlmSettings:
+    models = {
+        k.removeprefix(_MODEL_PREFIX).lower(): v
+        for k, v in env.items()
+        if k.startswith(_MODEL_PREFIX) and v
+    }
+    return LlmSettings(
+        provider=(env.get("CLIPCAP_LLM_PROVIDER", "").strip().lower() or None),
+        gemini_key=env.get("GEMINI_API_KEY") or env.get("GOOGLE_API_KEY") or "",
+        anthropic_key=env.get("ANTHROPIC_API_KEY", ""),
+        min_interval_s=float(env.get("CLIPCAP_LLM_MIN_INTERVAL_S", "4.0")),
+        models=models,
+    )
+
+
+def _asr_from_env(env: Mapping[str, str]) -> AsrSettings:
+    return AsrSettings(
+        backend=env.get("CLIPCAP_ASR", "local").strip().lower(),
+        whisper_model_id=env.get("WHISPER_MODEL_ID") or None,
+        hinglish_model_id=env.get("HINGLISH_ASR_MODEL_ID") or None,
+        device=env.get("WHISPER_DEVICE") or "auto",
+        compute_type=env.get("WHISPER_COMPUTE_TYPE") or "int8",
+        initial_prompt=env.get("WHISPER_INITIAL_PROMPT") or None,
+        groq_key=env.get("GROQ_API_KEY", ""),
+        groq_model_id=env.get("GROQ_ASR_MODEL_ID") or None,
+        sarvam_key=env.get("SARVAM_API_KEY", ""),
+        sarvam_model_id=env.get("SARVAM_ASR_MODEL_ID") or None,
+    )
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -39,6 +102,8 @@ class Settings(BaseModel):
     # Token caps per run (cost cap). The agent cap is per chat message, the cleanup cap per job.
     agent_token_cap: int = 50_000
     cleanup_token_cap: int = 200_000
+    llm: LlmSettings = Field(default_factory=LlmSettings)
+    asr: AsrSettings = Field(default_factory=AsrSettings)
 
     @property
     def resolved_fonts_dir(self) -> Path:
@@ -49,7 +114,7 @@ class Settings(BaseModel):
         def get(name: str) -> str | None:
             return env.get(f"CLIPCAP_{name}")
 
-        values: dict[str, object] = {}
+        values: dict[str, object] = {"llm": _llm_from_env(env), "asr": _asr_from_env(env)}
         if (v := get("CORS_ORIGINS")) is not None:
             values["cors_origins"] = tuple(o.strip() for o in v.split(",") if o.strip())
         if (v := get("DATA_DIR")) is not None:

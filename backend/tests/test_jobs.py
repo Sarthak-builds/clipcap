@@ -5,6 +5,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -25,6 +26,10 @@ LLM_ENV = {
     "CLIPCAP_LLM_MODEL_CLEANUP": "model-c",
     "WHISPER_MODEL_ID": "w",
 }
+
+
+def cfg(env: dict[str, str], **over: Any) -> Settings:
+    return Settings.from_env(env).model_copy(update=over)
 
 
 class NoHttp:
@@ -60,7 +65,7 @@ def test_job_fails_at_once_when_hosted_asr_not_opted_in(tmp_path: Path) -> None:
     http = NoHttp()
     env = {"CLIPCAP_ASR": "groq", "GROQ_API_KEY": "k", "GROQ_ASR_MODEL_ID": "m"}
 
-    status = run_job(PID, env, Settings(), rig.store, rig.media, rig.tool, http=http)
+    status = run_job(PID, cfg(env), rig.store, rig.media, rig.tool, http=http)
 
     assert status == "failed"
     got = rig.store.get_project(PID)
@@ -73,7 +78,7 @@ def test_job_fails_at_once_when_hosted_asr_not_opted_in(tmp_path: Path) -> None:
 def test_deps_have_no_cleaner_when_flags_off(tmp_path: Path) -> None:
     rig = Rig(tmp_path)
 
-    deps = build_pipeline_deps(LLM_ENV, Settings(), rig.store, rig.media, rig.tool, _rec(rig))
+    deps = build_pipeline_deps(cfg(LLM_ENV), rig.store, rig.media, rig.tool, _rec(rig))
 
     assert deps.cleaner is None
     assert deps.quality is None
@@ -82,9 +87,9 @@ def test_deps_have_no_cleaner_when_flags_off(tmp_path: Path) -> None:
 def test_deps_have_cleaner_when_cleanup_flag_on(tmp_path: Path) -> None:
     rig = Rig(tmp_path)
     sdk = FakeSdk([json.dumps(["Namaste", "dosto"])])
-    settings = Settings(cleanup_enabled=True)
+    settings = cfg(LLM_ENV, cleanup_enabled=True)
 
-    deps = build_pipeline_deps(LLM_ENV, settings, rig.store, rig.media, rig.tool, _rec(rig), sdk)
+    deps = build_pipeline_deps(settings, rig.store, rig.media, rig.tool, _rec(rig), sdk)
 
     assert deps.cleaner is not None
     assert deps.quality is None
@@ -92,11 +97,9 @@ def test_deps_have_cleaner_when_cleanup_flag_on(tmp_path: Path) -> None:
 
 def test_deps_have_quality_step_when_quality_flag_on(tmp_path: Path) -> None:
     rig = Rig(tmp_path)
-    settings = Settings(quality_loop_enabled=True)
+    settings = cfg(LLM_ENV, quality_loop_enabled=True)
 
-    deps = build_pipeline_deps(
-        LLM_ENV, settings, rig.store, rig.media, rig.tool, _rec(rig), FakeSdk([])
-    )
+    deps = build_pipeline_deps(settings, rig.store, rig.media, rig.tool, _rec(rig), FakeSdk([]))
 
     assert deps.quality is not None
 
@@ -104,17 +107,13 @@ def test_deps_have_quality_step_when_quality_flag_on(tmp_path: Path) -> None:
 @pytest.mark.parametrize("flag", ["cleanup_enabled", "quality_loop_enabled"])
 def test_deps_raise_when_flag_on_and_llm_not_configured(tmp_path: Path, flag: str) -> None:
     rig = Rig(tmp_path)
-    settings = Settings.model_validate({flag: True})
+    no_key = cfg({"WHISPER_MODEL_ID": "w"}, **{flag: True})
+    no_model = cfg({"WHISPER_MODEL_ID": "w", "ANTHROPIC_API_KEY": "k"}, **{flag: True})
 
     with pytest.raises(LlmConfigError, match="ANTHROPIC_API_KEY"):
-        build_pipeline_deps(
-            {"WHISPER_MODEL_ID": "w"}, settings, rig.store, rig.media, rig.tool, _rec(rig)
-        )
+        build_pipeline_deps(no_key, rig.store, rig.media, rig.tool, _rec(rig))
     with pytest.raises(LlmConfigError, match="CLIPCAP_LLM_MODEL_CLEANUP"):
-        build_pipeline_deps(
-            {"WHISPER_MODEL_ID": "w", "ANTHROPIC_API_KEY": "k"},
-            settings, rig.store, rig.media, rig.tool, _rec(rig),
-        )  # fmt: skip
+        build_pipeline_deps(no_model, rig.store, rig.media, rig.tool, _rec(rig))
 
 
 def _rec(rig: Rig) -> ProjectRecord:
@@ -128,7 +127,7 @@ def _no_sleep(_seconds: float) -> None:
 
 
 def _run(rig: Rig, settings: Settings, sdk: FakeSdk, asr: FakeTranscriber) -> str:
-    deps = build_pipeline_deps(LLM_ENV, settings, rig.store, rig.media, rig.tool, _rec(rig), sdk)
+    deps = build_pipeline_deps(settings, rig.store, rig.media, rig.tool, _rec(rig), sdk)
     return run_pipeline(PID, replace(deps, transcriber=asr, sleep=_no_sleep))
 
 
@@ -141,7 +140,7 @@ def _text(rig: Rig) -> str:
 def test_pipeline_makes_no_llm_call_when_flags_off(tmp_path: Path) -> None:
     rig, sdk = Rig(tmp_path), FakeSdk([])
 
-    assert _run(rig, Settings(), sdk, FakeTranscriber(make_transcript())) == "done"
+    assert _run(rig, cfg(LLM_ENV), sdk, FakeTranscriber(make_transcript())) == "done"
 
     assert sdk.models == []
     assert _text(rig) == "namaste dosto"
@@ -151,7 +150,8 @@ def test_pipeline_cleans_text_when_cleanup_flag_on(tmp_path: Path) -> None:
     rig, sdk = Rig(tmp_path), FakeSdk([json.dumps(["Namaste", "dosto"])])
 
     assert (
-        _run(rig, Settings(cleanup_enabled=True), sdk, FakeTranscriber(make_transcript())) == "done"
+        _run(rig, cfg(LLM_ENV, cleanup_enabled=True), sdk, FakeTranscriber(make_transcript()))
+        == "done"
     )
 
     assert _text(rig) == "Namaste dosto"
@@ -162,7 +162,7 @@ def test_pipeline_uses_quality_loop_when_flag_on(tmp_path: Path) -> None:
     rig, sdk = Rig(tmp_path), FakeSdk([json.dumps(["Namaste", "dosto"])] * 3)
     asr = FakeTranscriber(make_transcript())
 
-    assert _run(rig, Settings(quality_loop_enabled=True), sdk, asr) == "done"
+    assert _run(rig, cfg(LLM_ENV, quality_loop_enabled=True), sdk, asr) == "done"
 
     assert _text(rig) == "Namaste dosto"
     assert len(asr.calls) == 1  # the loop reuses the stored ASR result: no second paid call

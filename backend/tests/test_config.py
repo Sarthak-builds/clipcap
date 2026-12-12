@@ -52,3 +52,73 @@ def test_cors_origins_parsed_when_env_lists_two_origins() -> None:
     cfg = Settings.from_env({"CLIPCAP_CORS_ORIGINS": "http://a.example, http://b.example"})
 
     assert cfg.cors_origins == ("http://a.example", "http://b.example")
+
+
+def test_llm_settings_read_provider_keys_models_and_interval_when_env_has_them() -> None:
+    s = Settings.from_env(
+        {
+            "CLIPCAP_LLM_PROVIDER": "Gemini",
+            "GOOGLE_API_KEY": "g-key",
+            "ANTHROPIC_API_KEY": "a-key",
+            "CLIPCAP_LLM_MIN_INTERVAL_S": "2.5",
+            "CLIPCAP_LLM_MODEL_CLEANUP": "m-clean",
+            "CLIPCAP_LLM_MODEL_AGENT": "m-agent",
+        }
+    )
+
+    assert s.llm.provider == "gemini"
+    assert s.llm.gemini_key == "g-key"
+    assert s.llm.anthropic_key == "a-key"
+    assert s.llm.min_interval_s == 2.5
+    assert s.llm.models == {"cleanup": "m-clean", "agent": "m-agent"}
+
+
+def test_llm_settings_default_when_env_is_empty() -> None:
+    s = Settings.from_env({})
+
+    assert (s.llm.provider, s.llm.gemini_key, s.llm.models) == (None, "", {})
+    assert s.llm.min_interval_s == 4.0
+
+
+def test_llm_settings_prefer_gemini_api_key_over_google_api_key() -> None:
+    s = Settings.from_env({"GEMINI_API_KEY": "one", "GOOGLE_API_KEY": "two"})
+
+    assert s.llm.gemini_key == "one"
+
+
+def test_llm_keys_stay_out_of_repr() -> None:
+    s = Settings.from_env({"GEMINI_API_KEY": "secret-g", "ANTHROPIC_API_KEY": "secret-a"})
+
+    assert "secret-g" not in repr(s) and "secret-a" not in repr(s)
+
+
+def test_asr_settings_read_local_and_hosted_values_when_env_has_them() -> None:
+    s = Settings.from_env(
+        {
+            "CLIPCAP_ASR": " Hinglish ",
+            "WHISPER_MODEL_ID": "w",
+            "HINGLISH_ASR_MODEL_ID": "h",
+            "WHISPER_DEVICE": "cuda",
+            "WHISPER_COMPUTE_TYPE": "int8_float16",
+            "WHISPER_INITIAL_PROMPT": "Article 370",
+            "GROQ_API_KEY": "gk",
+            "GROQ_ASR_MODEL_ID": "gm",
+            "SARVAM_API_KEY": "sk",
+            "SARVAM_ASR_MODEL_ID": "sm",
+        }
+    )
+
+    assert s.asr.backend == "hinglish"
+    assert (s.asr.whisper_model_id, s.asr.hinglish_model_id) == ("w", "h")
+    assert (s.asr.device, s.asr.compute_type) == ("cuda", "int8_float16")
+    assert s.asr.initial_prompt == "Article 370"
+    assert (s.asr.groq_key, s.asr.groq_model_id) == ("gk", "gm")
+    assert (s.asr.sarvam_key, s.asr.sarvam_model_id) == ("sk", "sm")
+
+
+def test_asr_settings_default_when_env_is_empty() -> None:
+    s = Settings.from_env({})
+
+    assert (s.asr.backend, s.asr.device, s.asr.compute_type) == ("local", "auto", "int8")
+    assert s.asr.whisper_model_id is None and s.asr.initial_prompt is None
+    assert "gk" not in repr(Settings.from_env({"GROQ_API_KEY": "gk"}))

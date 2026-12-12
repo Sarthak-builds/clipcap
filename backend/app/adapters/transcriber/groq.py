@@ -21,10 +21,11 @@ from app.adapters.transcriber.hosted import (
     HttpxClient,
     dict_list,
     number,
-    require_env,
     require_opt_in,
+    require_setting,
     text,
 )
+from app.config import AsrSettings
 from app.domain.transcript import Lang, Transcript, TranscriptSegment
 
 GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
@@ -40,13 +41,13 @@ class GroqTranscriber:
     max_bytes: int = GROQ_FREE_TIER_BYTES
 
     @classmethod
-    def from_env(
-        cls, env: Mapping[str, str], opted_in: bool, http: HttpClient | None = None
+    def from_settings(
+        cls, cfg: AsrSettings, opted_in: bool, http: HttpClient | None = None
     ) -> Self:
         return cls(
             http=http or HttpxClient(),
-            api_key=require_env(env, "GROQ_API_KEY"),
-            model_id=require_env(env, "GROQ_ASR_MODEL_ID"),
+            api_key=require_setting(cfg.groq_key, "GROQ_API_KEY"),
+            model_id=require_setting(cfg.groq_model_id, "GROQ_ASR_MODEL_ID"),
             opted_in=opted_in,
         )
 

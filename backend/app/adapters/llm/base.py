@@ -1,7 +1,8 @@
 """Llm Protocol, fake, token budget (cost cap) and model config (spec 03)."""
 
-from collections.abc import Mapping
 from typing import Protocol
+
+from app.config import LlmSettings
 
 
 class Llm(Protocol):
@@ -45,12 +46,11 @@ class TokenBudget:
             raise CostCapExceededError(f"token cap {self.max_tokens} exceeded")
 
 
-def model_for(task: str, env: Mapping[str, str]) -> str:
-    """Read the model ID for a task from env. IDs are never hard-coded."""
-    key = f"CLIPCAP_LLM_MODEL_{task.upper()}"
-    value = env.get(key)
+def model_for(task: str, cfg: LlmSettings) -> str:
+    """The model ID for a task, from Settings. IDs are never hard-coded."""
+    value = cfg.models.get(task.lower())
     if not value:
-        raise LlmConfigError(f"{key} is not set")
+        raise LlmConfigError(f"CLIPCAP_LLM_MODEL_{task.upper()} is not set")
     return value
 
 

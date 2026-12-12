@@ -6,7 +6,7 @@ Hosted ASR needs the per-project opt-in; the check runs before the job does any 
 
 import logging
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any
 
 from app.adapters.llm import (
@@ -21,7 +21,7 @@ from app.adapters.media import MediaTool
 from app.adapters.transcriber.base import HostedAsrNotEnabledError, Transcriber
 from app.adapters.transcriber.factory import build_transcriber
 from app.adapters.transcriber.hosted import HttpClient
-from app.config import Settings
+from app.config import LlmSettings, Settings
 from app.services.cleanup import LlmCleaner
 from app.services.pipeline import PipelineDeps, run_pipeline
 from app.services.quality_loop import RetryPlan, Tracer
@@ -41,15 +41,14 @@ def _retry_plans(transcriber: Transcriber) -> Callable[[ProjectRecord], list[Ret
     return plans
 
 
-def _llm_factory(env: Mapping[str, str], client: Any) -> Callable[[TokenBudget], Llm]:
-    if resolve_provider(env) is None:
+def _llm_factory(cfg: LlmSettings, client: Any) -> Callable[[TokenBudget], Llm]:
+    if resolve_provider(cfg) is None:
         raise LlmConfigError("no LLM API key: set GEMINI_API_KEY or ANTHROPIC_API_KEY")
-    model_for("cleanup", env)  # fail at start when the model is missing
-    return lambda budget: build_llm("cleanup", env, budget, client=client)
+    model_for("cleanup", cfg)  # fail at start when the model is missing
+    return lambda budget: build_llm("cleanup", cfg, budget, client=client)
 
 
 def build_pipeline_deps(
-    env: Mapping[str, str],
     settings: Settings,
     store: Store,
     media: MediaStore,
@@ -59,11 +58,11 @@ def build_pipeline_deps(
     http: HttpClient | None = None,
     tracer: Tracer | None = None,
 ) -> PipelineDeps:
-    transcriber = build_transcriber(env, rec.hosted_asr, http)
+    transcriber = build_transcriber(settings.asr, rec.hosted_asr, http)
     cleaner: LlmCleaner | None = None
     quality: LoopQualityStep | None = None
     if settings.cleanup_enabled or settings.quality_loop_enabled:
-        llm_for = _llm_factory(env, client)
+        llm_for = _llm_factory(settings.llm, client)
         cap = settings.cleanup_token_cap
         if settings.quality_loop_enabled:
             quality = LoopQualityStep(llm_for, _retry_plans(transcriber), cap)
@@ -86,7 +85,6 @@ def build_pipeline_deps(
 
 def run_job(
     project_id: str,
-    env: Mapping[str, str],
     settings: Settings,
     store: Store,
     media: MediaStore,
@@ -99,9 +97,7 @@ def run_job(
     if rec is None:
         raise KeyError(project_id)
     try:
-        deps = build_pipeline_deps(
-            env, settings, store, media, media_tool, rec, client, http, tracer
-        )
+        deps = build_pipeline_deps(settings, store, media, media_tool, rec, client, http, tracer)
     except (HostedAsrNotEnabledError, LlmConfigError, ValueError) as exc:
         # A config or opt-in fault is final: retrying the job cannot fix it.
         error = f"{type(exc).__name__}: {exc}"[:_MAX_ERROR_CHARS]

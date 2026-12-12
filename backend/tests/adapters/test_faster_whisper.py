@@ -13,6 +13,11 @@ from app.adapters.transcriber.hinglish import (
     HINGLISH_LICENSE_STATUS,
     HinglishWhisperTranscriber,
 )
+from app.config import AsrSettings, Settings
+
+
+def asr(env: dict[str, str]) -> AsrSettings:
+    return Settings.from_env(env).asr
 
 
 @dataclass
@@ -117,9 +122,9 @@ def test_hinglish_transcribe_when_auto_hinglish_forces_en_for_roman_output() -> 
     assert seen["language"] == "en"
 
 
-def test_hinglish_from_env_when_model_id_missing_raises() -> None:
+def test_hinglish_from_settings_when_model_id_missing_raises() -> None:
     with pytest.raises(ValueError, match="HINGLISH_ASR_MODEL_ID"):
-        HinglishWhisperTranscriber.from_env({})
+        HinglishWhisperTranscriber.from_settings(asr({}))
 
 
 def test_hinglish_license_when_not_verified_is_marked_to_verify() -> None:
@@ -148,23 +153,29 @@ def test_transcribe_when_prompt_is_set_passes_it_as_initial_prompt() -> None:
     assert seen["initial_prompt"] == "Article 370, Geneva Convention"
 
 
-def test_from_env_reads_the_initial_prompt_when_env_has_one() -> None:
-    adapter = FasterWhisperTranscriber.from_env(
-        {"WHISPER_MODEL_ID": "m", "WHISPER_INITIAL_PROMPT": "names here"}
+def test_from_settings_reads_the_initial_prompt_when_env_has_one() -> None:
+    adapter = FasterWhisperTranscriber.from_settings(
+        asr({"WHISPER_MODEL_ID": "m", "WHISPER_INITIAL_PROMPT": "names here"})
     )
 
     assert adapter.initial_prompt == "names here"
 
 
-def test_from_env_loads_with_device_and_compute_type_when_env_sets_them() -> None:
+def test_from_settings_loads_with_device_and_compute_type_when_env_sets_them() -> None:
     calls: list[tuple[str, str, str]] = []
 
     def loader(model_id: str, device: str, compute_type: str) -> FakeModel:
         calls.append((model_id, device, compute_type))
         return FakeModel([], {})
 
-    adapter = FasterWhisperTranscriber.from_env(
-        {"WHISPER_MODEL_ID": "m", "WHISPER_DEVICE": "cuda", "WHISPER_COMPUTE_TYPE": "int8_float16"},
+    adapter = FasterWhisperTranscriber.from_settings(
+        asr(
+            {
+                "WHISPER_MODEL_ID": "m",
+                "WHISPER_DEVICE": "cuda",
+                "WHISPER_COMPUTE_TYPE": "int8_float16",
+            }
+        ),
         loader=loader,
     )
     adapter.transcribe(Path("a.wav"), "hi")
@@ -172,14 +183,14 @@ def test_from_env_loads_with_device_and_compute_type_when_env_sets_them() -> Non
     assert calls == [("m", "cuda", "int8_float16")]
 
 
-def test_from_env_defaults_to_auto_device_and_int8_when_env_has_neither() -> None:
+def test_from_settings_defaults_to_auto_device_and_int8_when_env_has_neither() -> None:
     calls: list[tuple[str, str, str]] = []
 
     def loader(model_id: str, device: str, compute_type: str) -> FakeModel:
         calls.append((model_id, device, compute_type))
         return FakeModel([], {})
 
-    adapter = FasterWhisperTranscriber.from_env({"WHISPER_MODEL_ID": "m"}, loader=loader)
+    adapter = FasterWhisperTranscriber.from_settings(asr({"WHISPER_MODEL_ID": "m"}), loader=loader)
     adapter.transcribe(Path("a.wav"), "hi")
 
     assert calls == [("m", "auto", "int8")]

@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 from app.adapters.llm import ClaudeLlm, Llm, LlmConfigError, TokenBudget, model_for
+from app.config import Settings
 from evals.failure_suite.report import FAKE_LABEL, render_report
 from evals.failure_suite.runner import LlmFactory, run_case, scripted_llm
 from evals.failure_suite.schema import Case, CaseSchemaError, load_cases
@@ -50,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
             print("error: --live needs ANTHROPIC_API_KEY; nothing written", file=sys.stderr)
             return 1
         try:
-            model = model_for("agent", os.environ)
+            model = model_for("agent", Settings.from_env(os.environ).llm)
         except LlmConfigError as exc:
             print(f"error: {exc}; nothing written", file=sys.stderr)
             return 1

@@ -22,10 +22,11 @@ from app.adapters.transcriber.hosted import (
     HttpxClient,
     dict_list,
     number,
-    require_env,
     require_opt_in,
+    require_setting,
     text,
 )
+from app.config import AsrSettings
 from app.domain.transcript import Lang, Transcript
 
 SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
@@ -41,13 +42,13 @@ class SarvamTranscriber:
     mode: str = "transcribe"
 
     @classmethod
-    def from_env(
-        cls, env: Mapping[str, str], opted_in: bool, http: HttpClient | None = None
+    def from_settings(
+        cls, cfg: AsrSettings, opted_in: bool, http: HttpClient | None = None
     ) -> Self:
         return cls(
             http=http or HttpxClient(),
-            api_key=require_env(env, "SARVAM_API_KEY"),
-            model_id=require_env(env, "SARVAM_ASR_MODEL_ID"),
+            api_key=require_setting(cfg.sarvam_key, "SARVAM_API_KEY"),
+            model_id=require_setting(cfg.sarvam_model_id, "SARVAM_ASR_MODEL_ID"),
             opted_in=opted_in,
         )
 

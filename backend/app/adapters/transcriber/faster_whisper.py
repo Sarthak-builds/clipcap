@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, Self, cast
 
+from app.config import AsrSettings
 from app.domain.split import collapse_repeats, split_segment
 from app.domain.transcript import Lang, Transcript, TranscriptSegment, TranscriptWord
 
@@ -111,23 +112,22 @@ class FasterWhisperTranscriber:
         # Optional vocabulary hint: names, numbers and terms the speech is likely to contain.
         self.initial_prompt = initial_prompt
 
+    @staticmethod
+    def model_id_of(cfg: AsrSettings) -> str | None:
+        return cfg.whisper_model_id
+
     @classmethod
-    def from_env(
+    def from_settings(
         cls,
-        env: Mapping[str, str] | None = None,
-        device: str = "auto",
+        cfg: AsrSettings,
         loader: Callable[[str, str, str], WhisperModelLike] | None = None,
     ) -> Self:
-        """WHISPER_DEVICE (auto|cpu|cuda) and WHISPER_COMPUTE_TYPE (int8, int8_float16, ...)."""
-        source = os.environ if env is None else env
-        model_id = source.get(cls.model_env_var)
+        model_id = cls.model_id_of(cfg)
         if not model_id:
             raise ValueError(f"{cls.model_env_var} is not set")
-        chosen_device = source.get("WHISPER_DEVICE") or device
-        compute_type = source.get("WHISPER_COMPUTE_TYPE") or "int8"
         load = loader or load_whisper_model
-        prompt = source.get("WHISPER_INITIAL_PROMPT") or None
-        return cls(lambda: load(model_id, chosen_device, compute_type), initial_prompt=prompt)
+        device, compute_type = cfg.device, cfg.compute_type
+        return cls(lambda: load(model_id, device, compute_type), initial_prompt=cfg.initial_prompt)
 
     def transcribe(self, wav: Path, language: Lang) -> Transcript:
         if self._model is None:

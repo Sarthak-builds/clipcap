@@ -7,6 +7,7 @@ from app.adapters.llm import (
     TokenBudget,
     model_for,
 )
+from app.config import Settings
 
 
 def test_fake_llm_when_replies_scripted_returns_in_order_and_records_calls() -> None:
@@ -36,12 +37,14 @@ def test_fake_llm_when_budget_attached_counts_tokens() -> None:
 
 
 def test_model_for_when_env_set_returns_it() -> None:
-    assert model_for("cleanup", {"CLIPCAP_LLM_MODEL_CLEANUP": "m-x"}) == "m-x"
+    assert (
+        model_for("cleanup", Settings.from_env({"CLIPCAP_LLM_MODEL_CLEANUP": "m-x"}).llm) == "m-x"
+    )
 
 
 def test_model_for_when_env_missing_raises() -> None:
     with pytest.raises(LlmConfigError):
-        model_for("cleanup", {})
+        model_for("cleanup", Settings().llm)
 
 
 class _Block:
@@ -92,5 +95,5 @@ def test_claude_llm_when_real_api_returns_text() -> None:
 
     from app.adapters.llm import ClaudeLlm
 
-    model = model_for("cleanup", os.environ)
+    model = model_for("cleanup", Settings.from_env(os.environ).llm)
     assert ClaudeLlm(model, TokenBudget(2000), 32).complete("Reply with one word.", "ping")
