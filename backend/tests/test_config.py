@@ -80,16 +80,17 @@ def test_llm_settings_default_when_env_is_empty() -> None:
     assert s.llm.min_interval_s == 4.0
 
 
-def test_llm_settings_prefer_gemini_api_key_over_google_api_key() -> None:
+def test_llm_settings_use_gemini_key_when_both_gemini_and_google_keys_set() -> None:
     s = Settings.from_env({"GEMINI_API_KEY": "one", "GOOGLE_API_KEY": "two"})
 
     assert s.llm.gemini_key == "one"
 
 
-def test_llm_keys_stay_out_of_repr() -> None:
+def test_llm_keys_stay_out_of_repr_and_dump_when_keys_set() -> None:
     s = Settings.from_env({"GEMINI_API_KEY": "secret-g", "ANTHROPIC_API_KEY": "secret-a"})
 
     assert "secret-g" not in repr(s) and "secret-a" not in repr(s)
+    assert "secret-g" not in str(s.model_dump()) and "secret-a" not in str(s.model_dump())
 
 
 def test_asr_settings_read_local_and_hosted_values_when_env_has_them() -> None:
@@ -121,4 +122,10 @@ def test_asr_settings_default_when_env_is_empty() -> None:
 
     assert (s.asr.backend, s.asr.device, s.asr.compute_type) == ("local", "auto", "int8")
     assert s.asr.whisper_model_id is None and s.asr.initial_prompt is None
-    assert "gk" not in repr(Settings.from_env({"GROQ_API_KEY": "gk"}))
+
+
+def test_asr_keys_stay_out_of_repr_and_dump_when_keys_set() -> None:
+    s = Settings.from_env({"GROQ_API_KEY": "gk-secret", "SARVAM_API_KEY": "sk-secret"})
+
+    assert "gk-secret" not in repr(s) and "sk-secret" not in repr(s)
+    assert "gk-secret" not in str(s.model_dump()) and "sk-secret" not in str(s.model_dump())

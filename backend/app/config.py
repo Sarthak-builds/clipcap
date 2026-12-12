@@ -20,8 +20,8 @@ class LlmSettings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     provider: str | None = None  # "gemini" | "anthropic" | None = pick by key; checked at use
-    gemini_key: str = Field(default="", repr=False)
-    anthropic_key: str = Field(default="", repr=False)
+    gemini_key: str = Field(default="", repr=False, exclude=True)
+    anthropic_key: str = Field(default="", repr=False, exclude=True)
     # Free tier allows few requests per minute: space Gemini calls out.
     min_interval_s: float = 4.0
     models: dict[str, str] = Field(default_factory=dict)  # task -> model ID
@@ -38,13 +38,15 @@ class AsrSettings(BaseModel):
     device: str = "auto"
     compute_type: str = "int8"
     initial_prompt: str | None = None
-    groq_key: str = Field(default="", repr=False)
+    groq_key: str = Field(default="", repr=False, exclude=True)
     groq_model_id: str | None = None
-    sarvam_key: str = Field(default="", repr=False)
+    sarvam_key: str = Field(default="", repr=False, exclude=True)
     sarvam_model_id: str | None = None
 
 
 def _llm_from_env(env: Mapping[str, str]) -> LlmSettings:
+    interval = env.get("CLIPCAP_LLM_MIN_INTERVAL_S")
+    extra = {} if interval is None else {"min_interval_s": float(interval)}
     models = {
         k.removeprefix(_MODEL_PREFIX).lower(): v
         for k, v in env.items()
@@ -54,8 +56,8 @@ def _llm_from_env(env: Mapping[str, str]) -> LlmSettings:
         provider=(env.get("CLIPCAP_LLM_PROVIDER", "").strip().lower() or None),
         gemini_key=env.get("GEMINI_API_KEY") or env.get("GOOGLE_API_KEY") or "",
         anthropic_key=env.get("ANTHROPIC_API_KEY", ""),
-        min_interval_s=float(env.get("CLIPCAP_LLM_MIN_INTERVAL_S", "4.0")),
         models=models,
+        **extra,
     )
 
 
