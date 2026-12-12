@@ -32,7 +32,7 @@ flowchart LR
     U[Upload] --> F[FFmpeg audio]
     F --> A[ASR<br/>Transcriber interface]
     A --> Q{{Quality loop<br/>LangGraph}}
-    Q --> C[Cleanup + verifier<br/>Claude]
+    Q --> C[Cleanup + verifier<br/>Claude or Gemini]
     C --> J[(Caption JSON<br/>revision N)]
     J --> UI[Editor UI<br/>planned]
     J --> M[MCP server]
@@ -68,7 +68,7 @@ uv run uvicorn app.main:app --reload  # terminal 1
 uv run rq worker clipforge      # terminal 2
 ```
 
-Local Hinglish ASR uses `faster-whisper` and downloads model weights on first run. Cleanup, clip scoring and the agent need an Anthropic API key and model IDs from your `.env` (no model ID is hard-coded).
+Local Hinglish ASR uses `faster-whisper` and downloads model weights on first run. Cleanup, clip scoring and the agent need one LLM key and model IDs in your `.env` (no model ID is hard-coded). Set `ANTHROPIC_API_KEY` for Claude, or `GEMINI_API_KEY` (also `GOOGLE_API_KEY`) for Gemini. `CLIPFORGE_LLM_PROVIDER=gemini|anthropic` forces one; if unset, Claude is used when its key is set, else Gemini. Set `CLIPFORGE_LLM_MODEL_CLEANUP` and `CLIPFORGE_LLM_MODEL_AGENT` to model IDs your provider lists (example for Gemini: `gemini-2.5-flash-lite`; check the current list and free-tier limits at https://ai.google.dev/gemini-api/docs/models). Free-tier calls are rate limited: the adapter waits and retries on 429. [ADR 0006](context/adr/0006-llm-provider-switch.md).
 
 ### Tracing (optional)
 
@@ -117,7 +117,7 @@ Project goals and the phase table: [context/project-overview.md](context/project
 
 - Uploads stay on local disk. Expired uploads are deleted by a retention job, and a project can be deleted on request.
 - **Hosted ASR is opt-in per project and off by default.** If you turn it on, the audio of that project is sent to the hosted provider (Groq or Sarvam) under that provider's terms. Local `faster-whisper` never leaves your machine ([ADR 0004](context/adr/0004-asr-interface-local-default-hosted-opt-in.md)).
-- Cleanup, clip scoring and the agent send transcript text to the Claude API.
+- Cleanup, clip scoring and the agent send transcript text to the LLM provider you configure (Claude API or Gemini API).
 - Transcript text is treated as untrusted data. Instructions spoken in a video are never followed, and write tools only propose diffs.
 - Traces carry counts, timings and costs, not transcript text. Secrets are redacted before they leave the process.
 

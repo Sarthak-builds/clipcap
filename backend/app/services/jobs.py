@@ -1,6 +1,6 @@
 """Pipeline job assembly: config flags choose the optional steps (spec 05b).
 
-Default is off for cleanup and quality loop, because both call a paid LLM.
+Default is off for cleanup and quality loop, because both call an LLM (Claude or Gemini, ADR 0006).
 Hosted ASR needs the per-project opt-in; the check runs before the job does any work.
 """
 
@@ -9,7 +9,9 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from app.adapters.llm import ClaudeLlm, Llm, LlmConfigError, TokenBudget, model_for
+from app.adapters.llm import Llm, LlmConfigError, TokenBudget
+from app.adapters.llm.factory import build_llm_factory
+from app.adapters.llm.gemini import JsonHttp
 from app.adapters.media import MediaTool
 from app.adapters.transcriber.base import HostedAsrNotEnabledError, Transcriber
 from app.adapters.transcriber.factory import build_transcriber
@@ -34,13 +36,6 @@ def _retry_plans(transcriber: Transcriber) -> Callable[[ProjectRecord], list[Ret
     return plans
 
 
-def _llm_factory(env: Mapping[str, str], client: Any) -> Callable[[TokenBudget], Llm]:
-    if not env.get("ANTHROPIC_API_KEY"):
-        raise LlmConfigError("ANTHROPIC_API_KEY is not set")
-    model = model_for("cleanup", env)
-    return lambda budget: ClaudeLlm(model, budget=budget, client=client)
-
-
 def build_pipeline_deps(
     env: Mapping[str, str],
     settings: Settings,
@@ -51,12 +46,13 @@ def build_pipeline_deps(
     client: Any = None,
     http: HttpClient | None = None,
     tracer: Tracer | None = None,
+    llm_http: JsonHttp | None = None,
 ) -> PipelineDeps:
     transcriber = build_transcriber(env, rec.hosted_asr, http)
     cleaner: LlmCleaner | None = None
     quality: LoopQualityStep | None = None
     if settings.cleanup_enabled or settings.quality_loop_enabled:
-        llm_for = _llm_factory(env, client)
+        llm_for: Callable[[TokenBudget], Llm] = build_llm_factory(env, "cleanup", client, llm_http)
         cap = settings.cleanup_token_cap
         if settings.quality_loop_enabled:
             quality = LoopQualityStep(llm_for, _retry_plans(transcriber), cap)
@@ -87,13 +83,14 @@ def run_job(
     client: Any = None,
     http: HttpClient | None = None,
     tracer: Tracer | None = None,
+    llm_http: JsonHttp | None = None,
 ) -> ProjectStatus:
     rec = store.get_project(project_id)
     if rec is None:
         raise KeyError(project_id)
     try:
         deps = build_pipeline_deps(
-            env, settings, store, media, media_tool, rec, client, http, tracer
+            env, settings, store, media, media_tool, rec, client, http, tracer, llm_http
         )
     except (HostedAsrNotEnabledError, LlmConfigError, ValueError) as exc:
         # A config or opt-in fault is final: retrying the job cannot fix it.

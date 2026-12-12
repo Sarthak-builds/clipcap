@@ -33,7 +33,7 @@ Session start: read `context/progress-tracker.md` + the active spec only. Read t
 
 - Backend: Python 3.12 (pinned with `uv`), FastAPI, Pydantic, SQLite, local disk. RQ + Redis (Docker) from phase 05.
 - ASR: faster-whisper `large-v3` (int8, local default), one licensed Hinglish fine-tune, Groq, Sarvam (hosted = opt-in). All behind one `Transcriber` interface.
-- LLM: Claude API (cleanup, clip scoring, agent). Orchestration: LangGraph. Agent tools: official MCP SDK. Tracing: Langfuse.
+- LLM: Claude or Gemini via `CLIPFORGE_LLM_PROVIDER` (cleanup, clip scoring, agent). Orchestration: LangGraph. Agent tools: official MCP SDK. Tracing: Langfuse.
 - Media: FFmpeg, ASS subtitles. Frontend: Next.js (minimal editor).
 - Layout: `backend/`, `frontend/`. Details: `architecture.md` §1.
 

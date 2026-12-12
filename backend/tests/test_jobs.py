@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from app.adapters.llm import LlmConfigError
+from app.adapters.llm.gemini import HttpReply
 from app.adapters.transcriber.base import FakeTranscriber
 from app.adapters.transcriber.hosted import Json
 from app.config import Settings
@@ -167,3 +168,36 @@ def test_pipeline_uses_quality_loop_when_flag_on(tmp_path: Path) -> None:
     assert _text(rig) == "Namaste dosto"
     assert len(asr.calls) == 1  # the loop reuses the stored ASR result: no second paid call
     assert sdk.models == ["model-c"]
+
+
+class _GeminiHttp:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def post_json(
+        self, url: str, *, headers: Mapping[str, str], body: Mapping[str, object]
+    ) -> HttpReply:
+        self.calls += 1
+        text = json.dumps(["Namaste", "dosto"])
+        reply = {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+        return HttpReply(200, {}, reply)
+
+
+def test_deps_use_gemini_when_only_gemini_key_set(tmp_path: Path) -> None:
+    rig = Rig(tmp_path)
+    env = {"GEMINI_API_KEY": "g", "CLIPFORGE_LLM_MODEL_CLEANUP": "m", "WHISPER_MODEL_ID": "w"}
+    http = _GeminiHttp()
+
+    deps = build_pipeline_deps(
+        env,
+        Settings(cleanup_enabled=True),
+        rig.store,
+        rig.media,
+        rig.tool,
+        _rec(rig),
+        llm_http=http,
+    )
+
+    assert deps.cleaner is not None
+    deps.cleaner.clean(make_transcript())
+    assert http.calls >= 1

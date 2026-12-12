@@ -12,6 +12,21 @@ class LlmConfigError(RuntimeError):
     """A required LLM setting is missing."""
 
 
+class LlmRequestError(RuntimeError):
+    """An LLM call failed. `retryable` tells the caller whether a later retry can help."""
+
+    def __init__(self, message: str, *, retryable: bool) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+
+
+class LlmBlockedError(LlmRequestError):
+    """A safety filter refused the prompt or the reply. Retrying the same text will not help."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, retryable=False)
+
+
 class CostCapExceededError(RuntimeError):
     """The per-job token cap is used up."""
 

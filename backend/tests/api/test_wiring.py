@@ -12,6 +12,7 @@ pytestmark = pytest.mark.skipif(
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.adapters.llm import LlmConfigError  # noqa: E402
+from app.adapters.llm.gemini import HttpReply  # noqa: E402
 from app.api.routes import ApiDeps, create_app  # noqa: E402
 from app.api.security import RateLimiter  # noqa: E402
 from app.api.wiring import build_agent_deps  # noqa: E402
@@ -87,3 +88,39 @@ def test_agent_uses_given_gate_when_provided() -> None:
     assert agent is not None
     assert agent.diffs is rig.diffs
     assert agent.approvals is rig.approvals
+
+
+class _GeminiHttp:
+    def __init__(self, text: str) -> None:
+        self._text = text
+        self.urls: list[str] = []
+
+    def post_json(self, url: str, *, headers: Any, body: Any) -> HttpReply:
+        self.urls.append(url)
+        reply = {
+            "candidates": [{"content": {"parts": [{"text": self._text}]}}],
+            "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 5},
+        }
+        return HttpReply(200, {}, reply)
+
+
+GEMINI = {"GEMINI_API_KEY": "g", "CLIPFORGE_LLM_MODEL_AGENT": "model-g"}  # noqa: S106
+
+
+def test_agent_wired_when_only_gemini_key_set(tmp_path: Any) -> None:
+    rig = Rig()
+    http = _GeminiHttp(EDIT)
+    agent = build_agent_deps(GEMINI, Settings(agent_token_cap=500), llm_http=http)
+    assert agent is not None
+
+    r = _client(tmp_path, agent, rig).post(f"/projects/{PID}/chat", json={"message": "fix s0"})
+
+    assert r.json()["status"] == "awaiting_approval"
+    assert http.urls == [
+        "https://generativelanguage.googleapis.com/v1beta/models/model-g:generateContent"
+    ]
+
+
+def test_agent_config_error_when_gemini_model_missing() -> None:
+    with pytest.raises(LlmConfigError, match="CLIPFORGE_LLM_MODEL_AGENT"):
+        build_agent_deps({"GEMINI_API_KEY": "g"}, Settings())
