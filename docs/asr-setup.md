@@ -35,5 +35,5 @@ Optional: `WHISPER_INITIAL_PROMPT`.
 Windows worker: `uv run rq worker clipcap --worker-class rq.SimpleWorker`.
 
 ## Known problems
-- The model sometimes repeats one word (for example "Pishkya" seven times).
-- The adapter maps `auto-hinglish` to language `en`. Tests used `hi`. Not compared yet.
+- Repeated words: a run of the same word longer than 2 collapses to one word (`collapse_repeats`).
+- Language: on the 139 s clip, language `en` kept the opening lines that `hi` dropped, so the adapter keeps `auto-hinglish` -> `en`. One clip, eyeball check, not WER.
