@@ -59,3 +59,23 @@ def split_segment(
     if len(pieces) <= 1:
         return [seg]
     return [_piece(p) for p in pieces]
+
+
+def _norm(text: str) -> str:
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def collapse_repeats(seg: TranscriptSegment, *, max_run: int = 2) -> TranscriptSegment:
+    """Collapse a run of the same word longer than max_run to one word (Whisper loop glitch).
+
+    Two in a row is normal speech ("bahut bahut"). Segment bounds stay the same.
+    """
+    runs: list[list[TranscriptWord]] = []
+    for word in seg.words:
+        key = _norm(word.text)
+        if runs and key and _norm(runs[-1][0].text) == key:
+            runs[-1].append(word)
+        else:
+            runs.append([word])
+    kept = [w for run in runs for w in (run[:1] if len(run) > max_run else run)]
+    return TranscriptSegment(start=seg.start, end=seg.end, words=kept)

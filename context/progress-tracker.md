@@ -48,6 +48,7 @@ status: PRs #1-#20 merged. Evals and clips on hold by user decision (2026-12-10)
 | 09 tracing + deploy + README | code done; images never built |
 
 ## Session log (newest first)
+- 2026-12-12: Added repeat-word guard (`collapse_repeats`). Compared `hi` vs `en` on one clip: `en` kept lines `hi` dropped, mapping unchanged.
 - 2026-12-12: PRs #19-#37 merged (Gemini retry, CORS, redesign, GPU ASR, Hinglish model, segment split). Real clip: 33 Roman rows, job about 3 min. Open: repeat-word guard, `hi` vs `en` test, user must rename `.env` keys to `CLIPCAP_*` and rotate the Gemini key. See `docs/asr-setup.md`.
 - 2026-12-10: Gemini provider merged (PR #20), live smoke passed. User put evals and the 20-30 clips on hold. `evals.failure_suite --live` still checks only ANTHROPIC_API_KEY.
 - 2026-12-09: Merged PRs #1–#18 (06b: video, diff, undo routes; API run command fixed to uvicorn). Earlier: PRs #1–#15 (phases 00–09 via parallel agents, TDD). Resolved merge conflicts in pyproject, uv.lock, ci, design and worker. Added ADR 0005.
