@@ -37,6 +37,8 @@ Dependency direction (inward only): `api` → `services` → `domain` ← `adapt
 - `api/`: FastAPI routes. `mcp/`: MCP server (thin: calls services).
 - `evals/`: harness and datasets loaders. Imports adapters, never `api`.
 
+Config: `app/config.py` is the one place that reads env names and defaults. `Settings` holds typed `llm` and `asr` groups. Adapters, factories, jobs and agent wiring take them, not env dicts. Exceptions: Langfuse keys and eval license/cost.
+
 ## 4. Data model
 Caption JSON is the single source of truth (ADR 0001).
 - `project_id`, `video{path, duration_s}`, `language`, `script`, `revision`.
