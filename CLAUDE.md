@@ -44,7 +44,7 @@ Update when the Makefile changes. Most commands exist only after the phase that 
 - Setup: `uv sync` (in `backend/`), `npm install` (in `frontend/`)
 - Run stack: `docker compose up` (Redis, Langfuse) — phase 05+
 - Run API: `uv run uvicorn app.main:app --reload` (http://localhost:8000; needs `uv sync --extra api`)
-- Run worker: `uv run rq worker`
+- Run worker: `uv run rq worker clipcap` (Windows: add `--worker-class rq.SimpleWorker`). Redis: `docker start clipcap-redis`
 - Run frontend: `npm run dev` (http://localhost:3000)
 - Unit tests: `uv run pytest -m "not integration"`
 - One test: `uv run pytest path/to/test_x.py::test_name`
